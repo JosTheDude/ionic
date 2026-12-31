@@ -3,7 +3,7 @@ import { duration, monthOf, shortDay, weekRange } from "../days.ts";
 import { page, type Viewer } from "../layout.tsx";
 import { SLICES_PER_HOUR } from "../masks.ts";
 import type { DayTotals, ProfileStats } from "../store.ts";
-import { RowTotals, Swatch } from "../timeline.tsx";
+import { RowTotals, Charge, TotalHeadings } from "../timeline.tsx";
 import { Bars } from "./dashboard.tsx";
 
 /** One pair of bars per day: own time above the line, agent time below it, on one scale. */
@@ -11,7 +11,7 @@ function DayBars({ days }: { days: DayTotals[] }) {
   const slots = 84;
   const peakYou = Math.max(...days.map((day) => day.you), SLICES_PER_HOUR * 2);
   const peakAgent = Math.max(...days.map((day) => day.agent), SLICES_PER_HOUR);
-  const height = 176;
+  const height = 240;
   const scale = height / (peakYou + peakAgent);
   const zero = Math.round(peakYou * scale) + 8;
   const step = peakYou > SLICES_PER_HOUR * 6 ? 4 : 2;
@@ -96,17 +96,17 @@ export function ProfileBody({ handle, stats, names, preview }: ProfileProps) {
       <dl class="figures">
         <div>
           <dt>
-            <Swatch lane="you" />
-            Own time this week
+            <Charge lane="you" />
+            Own time
           </dt>
-          <dd>{duration(week.you)}</dd>
+          <dd>{duration(week.you)}<span class="aside">This week</span></dd>
         </div>
         <div>
           <dt>
-            <Swatch lane="agent" />
-            Agent time this week
+            <Charge lane="agent" />
+            Agent time
           </dt>
-          <dd>{duration(week.agent)}</dd>
+          <dd>{duration(week.agent)}<span class="aside">This week</span></dd>
         </div>
       </dl>
       <div class="card">
@@ -144,6 +144,7 @@ export function ProfileBody({ handle, stats, names, preview }: ProfileProps) {
       </div>
       <div class="card">
         {preview ? <h3>Weekly totals</h3> : <h2>Weekly totals</h2>}
+        <TotalHeadings own="Own time" />
         <ul class="rows">
           {(preview ? stats.weeks.slice(0, 3) : stats.weeks).map((item) => (
             <li class="row">
@@ -159,6 +160,7 @@ export function ProfileBody({ handle, stats, names, preview }: ProfileProps) {
       {projects.length > 0 && (
         <div class="card">
           <h2>Projects, last 12 weeks</h2>
+          <TotalHeadings own="Own time" />
           <ul class="rows">
             {projects.map((project) => (
               <li class="row">

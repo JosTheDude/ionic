@@ -320,7 +320,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]) {
   color: var(--canvas);
 }
 .button.primary:hover {
-  background: color-mix(in srgb, var(--ink) 86%, var(--ink));
+  background: color-mix(in srgb, var(--ink) 86%, var(--canvas));
   color: var(--canvas);
 }
 .button:disabled,
@@ -394,7 +394,7 @@ label {
 }
 .check {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 36px 1fr;
   gap: 12px;
   font-size: 16px;
   cursor: pointer;
@@ -549,6 +549,32 @@ label {
 .dither-ink {
   fill: var(--minus);
 }
+@media (prefers-color-scheme: dark) {
+  #overprint .dither-ink {
+    fill: var(--canvas);
+  }
+}
+.row-bar, .merge-example > div {
+  container-type: inline-size;
+}
+.axis-time {
+  display: none;
+}
+@container (width < 320px) {
+  .lanes .fit-2 { display: inline; }
+}
+@container (320px <= width < 480px) {
+  .lanes .fit-4 { display: inline; }
+}
+@container (480px <= width < 640px) {
+  .lanes .fit-6 { display: inline; }
+}
+@container (640px <= width < 960px) {
+  .lanes .fit-8 { display: inline; }
+}
+@container (width >= 960px) {
+  .lanes .fit-12 { display: inline; }
+}
 .lanes {
   display: block;
   overflow: visible;
@@ -572,7 +598,7 @@ label {
 }
 .clock {
   fill: var(--quiet);
-  font-size: 13px;
+  font-size: 12px;
 }
 .hit {
   fill: transparent;
@@ -586,10 +612,11 @@ label {
   background: var(--surface);
 }
 .card + .card {
-  margin-top: 48px;
+  border-top: 0;
 }
 .card > h2,
 .card > h3 {
+  font-family: var(--display);
   margin-bottom: 16px;
   font-size: 20px;
 }
@@ -617,6 +644,11 @@ label {
 }
 .axis-row {
   padding-bottom: 8px;
+}
+.lane-names span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .lane-names {
   display: grid;
@@ -654,7 +686,8 @@ label {
 .row .head {
   align-self: end;
   color: var(--quiet);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 20px;
 }
 .main .head {
   align-self: start;
@@ -728,7 +761,7 @@ th {
   padding-right: 4px;
   text-align: right;
 }
-.wrap {
+.project-cell {
   min-width: 96px;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -773,7 +806,7 @@ th {
 }
 .figures dd {
   margin-top: 16px;
-  font: 400 clamp(40px, 9.4vw, 116px)/0.9 var(--sans);
+  font: 400 clamp(26px, 8.6vw, 112px)/0.9 var(--sans);
   font-variant-numeric: normal;
   letter-spacing: -0.055em;
   white-space: nowrap;
@@ -787,9 +820,6 @@ th {
 }
 .sync {
   margin-top: 16px;
-}
-.first-run {
-  padding: 32px;
 }
 .first-run > h2 {
   margin-bottom: 24px;
@@ -921,11 +951,11 @@ th {
 }
 .frame {
   margin-top: 8px;
-  padding: 24px;
+  padding: 24px 24px 0;
   border: 1px solid var(--line);
   background: var(--canvas);
   --name-width: 120px;
-  --total-width: 64px;
+  --total-width: 82px;
 }
 .frame .page-head {
   padding: 0 0 16px;
@@ -948,8 +978,8 @@ th {
 .frame .card {
   padding: 16px 24px;
 }
-.frame .card + .card {
-  margin-top: 16px;
+.frame .card:last-child {
+  border-bottom: 0;
 }
 .preview.off .when-public,
 .preview:not(.off) .when-private {
@@ -958,7 +988,7 @@ th {
 
 /* Landing */
 .hero {
-  padding-block: 72px 0;
+  padding-block: 40px 0;
   border-inline: 1px solid var(--line);
 }
 .hero h1 {
@@ -969,11 +999,11 @@ th {
 .hero-foot {
   display: grid;
   grid-template-columns: 2fr 3fr;
-  margin: 64px -48px 0;
+  margin: 36px -48px 0;
   border-top: 1px solid var(--line);
 }
 .hero-foot > * {
-  padding: 32px 48px 40px;
+  padding: 24px 48px;
 }
 .hero-foot > * + * {
   border-left: 1px solid var(--line);
@@ -986,7 +1016,7 @@ th {
 .charge-field {
   display: block;
   width: 100%;
-  height: 480px;
+  height: clamp(340px, 37.5vw, 640px);
   image-rendering: pixelated;
 }
 .readouts {
@@ -1015,14 +1045,25 @@ th {
 .readouts p:last-child {
   text-align: right;
 }
-.sign {
-  font-weight: 700;
+.charge-sign {
+  vertical-align: -2px;
 }
-.plus-text {
-  color: var(--plus);
+.scrub {
+  appearance: none;
 }
-.minus-text {
-  color: var(--minus);
+.scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 120px;
+}
+.scrub::-moz-range-thumb {
+  width: 1px;
+  height: 120px;
+  border: none;
+}
+@media (scripting: none) {
+  .charge-field, .drag-hint { display: none; }
+  .readouts { position: static; }
 }
 .playhead {
   position: absolute;
@@ -1050,6 +1091,7 @@ th {
   outline-offset: 4px;
 }
 .lead {
+  text-wrap: balance;
   font-size: 20px;
   line-height: 1.4;
 }
@@ -1127,6 +1169,8 @@ th {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
+}
+.split-body p {
   max-width: 640px;
 }
 .split-note {
@@ -1168,27 +1212,22 @@ th {
 .state.away rect {
   stroke: var(--line);
 }
-.pair {
+.ledger > div {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
+  grid-template-columns: 1fr 2fr;
+  gap: 16px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
 }
-.pair > div {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-.wide-cell {
-  grid-column: 1 / -1;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
+.ledger > div:first-child {
+  padding-top: 0;
 }
 .plain {
   display: grid;
   gap: 8px;
   color: var(--quiet);
 }
-.wide-cell p {
+.ledger p {
   color: var(--quiet);
 }
 
@@ -1206,6 +1245,90 @@ th {
   font-size: 14px;
 }
 
+.column:has(> .split:last-child) {
+  padding-bottom: 0;
+}
+.list li:last-child, .states li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.check input:not([role="switch"]) {
+  appearance: none;
+  border: 1px solid var(--quiet);
+  cursor: pointer;
+}
+.check input:not([role="switch"]):checked {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.check input:not([role="switch"]):checked::after {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 10px;
+  margin: 1px 5px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.run, .track, .balance rect {
+  shape-rendering: crispEdges;
+}
+.total-headings {
+  padding-bottom: 8px;
+}
+.total-headings .row-you {
+  grid-column: 3;
+}
+.balance {
+  margin-inline: -48px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.balance > svg {
+  display: block;
+}
+.balance dl, .balance dl > div, .balance dt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.balance dl {
+  justify-content: space-between;
+  padding: 20px 48px;
+  font-size: 14px;
+}
+.balance dd, .merge-example p {
+  font: 400 12px/1.5 var(--mono);
+}
+.merge-example {
+  margin: 0;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.merge-example figcaption {
+  font: 400 18px/1.2 var(--display);
+}
+.merge-example > div {
+  margin-top: 20px;
+}
+.merge-example p {
+  margin-bottom: 8px;
+}
+.merge-example > div:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.project-times {
+  flex: 1;
+}
+.project-times + form button {
+  min-width: 108px;
+}
+.project-times svg {
+  margin-block: 8px;
+}
 @media (max-width: 900px) {
   .split,
   .welcome {
@@ -1216,6 +1339,15 @@ th {
   }
 }
 @media (max-width: 720px) {
+  .balance { margin-inline: -16px; }
+  .balance dl {
+    display: grid;
+    justify-content: stretch;
+    padding: 16px;
+  }
+  .balance dl > div { justify-content: space-between; }
+  .total-headings { display: none; }
+  .merge-example { padding: 16px; }
   .column,
   .wrap {
     padding-inline: 16px;
@@ -1323,14 +1455,17 @@ th {
     margin-right: 4px;
     vertical-align: -1px;
   }
+  .lane-names {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 24px;
+    padding-top: 0;
+  }
   .head,
-  .lane-names,
   .axis-row > :not(.row-bar) {
     display: none;
   }
-  .wide {
-    display: none;
-  }
+
   .welcome {
     padding-top: 32px;
   }
@@ -1344,9 +1479,9 @@ th {
   .counts {
     grid-column: 2;
   }
-  .pair {
+  .ledger > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 12px;
   }
   .command {
     padding-left: 12px;
@@ -1364,9 +1499,22 @@ th {
     min-width: 0;
   }
   .frame {
-    padding: 12px;
+    padding: 12px 12px 0;
+  }
+  .frame .figures, .frame .card {
+    margin-inline: -12px;
+  }
+  .frame .figures > div, .frame .card {
+    padding-inline: 12px;
+  }
+  .card > h3, .card > h2 { font-size: 17px; }
+  .frame .figures dd {
+    font-size: min(8vw, 40px);
   }
   .steps li {
+    padding-left: 0;
+  }
+  .steps li > h3 {
     padding-left: 24px;
   }
   .bottom .wrap {

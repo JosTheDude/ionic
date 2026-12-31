@@ -3,7 +3,7 @@ import { duration, localHour } from "../days.ts";
 import { page, type Viewer } from "../layout.tsx";
 import { runs, totals } from "../merge.ts";
 import { exampleDay } from "../sample.ts";
-import { DayTimeline, dayWindow, SliceSheet } from "../timeline.tsx";
+import { Charge, DayTimeline, dayWindow, SliceSheet } from "../timeline.tsx";
 
 export const CopyIcon = () => (
   <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -18,7 +18,7 @@ export const Command = ({ text, prompt = "$" }: { text: string; prompt?: string 
       <span class="prompt" aria-hidden="true">
         {prompt}{" "}
       </span>
-      {text}
+      {text.split(/(?=\/install\.(?:sh|ps1))/).map((part, i) => <>{i > 0 && <wbr />}{part}</>)}
     </code>
     <button type="button" class="copy" data-copy={text} hidden>
       <CopyIcon />
@@ -82,8 +82,9 @@ const StateSwatch = ({ kind }: { kind: string }) => (
 /** What the charge field needs: when each lane was on, in minutes from the start of the window. */
 function fieldData(day: ReturnType<typeof exampleDay>) {
   const { from, to } = dayWindow(day.hours, day.day, day);
-  const lane = (name: "you" | "agent") => runs(day.hours, from, to, name).map((run) => [(run.start - from) / 6, (run.end - from) / 6]);
-  return { start: Math.round(localHour(from, day.tz) * 60), length: (to - from) / 6, you: lane("you"), agent: lane("agent") };
+  const lane = (name: "you" | "agent", project?: string) => runs(day.hours, from, to, name, 0, project).map((run) => [(run.start - from) / 6, (run.end - from) / 6]);
+  const projects = [...day.names.keys()].map(id => lane("agent", id)).filter(list => list.length);
+  return { projects, start: Math.round(localHour(from, day.tz) * 60), length: (to - from) / 6, you: lane("you"), agent: lane("agent") };
 }
 
 export function landing(config: Config, viewer: Viewer | null) {
@@ -117,12 +118,12 @@ export function landing(config: Config, viewer: Viewer | null) {
           <canvas class="charge-field" data-field={JSON.stringify(fieldData(example))} aria-hidden="true"></canvas>
           <div class="wrap readouts">
             <p>
-              <span class="sign plus-text">+</span> You
+              <Charge lane="you" /> You
               <strong data-readout="you">{duration(sum.you)}</strong>
             </p>
             <p class="time" data-readout="clock" hidden></p>
             <p>
-              <span class="sign minus-text">−</span> Agents
+              <Charge lane="agent" /> Agents
               <strong data-readout="agent">{duration(sum.agent)}</strong>
             </p>
           </div>
@@ -134,7 +135,7 @@ export function landing(config: Config, viewer: Viewer | null) {
         <div class="card example" data-scrub>
           <div class="card-head">
             <p>
-              <strong>An example day.</strong> Drag through it.
+              <strong>An example day.</strong> <span class="drag-hint">Drag through it.</span>
             </p>
             <button type="button" class="button" data-field-pause hidden>
               Pause
@@ -182,9 +183,9 @@ export function landing(config: Config, viewer: Viewer | null) {
             <h2 id="privacy">What leaves your computer</h2>
             <p>Nothing, unless you sign in. An account is for merging computers and for a page you can share.</p>
           </div>
-          <div class="pair">
+          <div class="ledger">
             <div>
-              <h3>Stays on your computer</h3>
+              <h3>Kept on your computer</h3>
               <ul class="plain">
                 <li>Which app was in front, and when there was input</li>
                 <li>When agents started and finished</li>
@@ -201,7 +202,7 @@ export function landing(config: Config, viewer: Viewer | null) {
                 <li>One hash per hour, called a seal</li>
               </ul>
             </div>
-            <div class="wide-cell">
+            <div>
               <h3>Never recorded</h3>
               <p>
                 Which keys you press, prompts, replies, code, file names, window titles, URLs or screenshots. Prompts and replies are measured

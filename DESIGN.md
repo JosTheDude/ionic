@@ -9,10 +9,11 @@ Density says how sure we are: solid is time that is certainly yours, and dither 
 | Working | Vermilion, solid |
 | Reviewing | Vermilion, three quarters |
 | Agent alone, and every agent lane | Blue, a 2 px checker |
+| You and agents together on the private dashboard | Vermilion overprinted with a 2 px square every 4 px, blue on light paper and canvas black in dark mode |
 | Unclear | A dotted outline |
 | Away | None |
 
-State is always readable without colour, from density and labels.
+State is always readable without colour, from density and labels. On phones the signed lane names move above the timeline in lane order. Clock labels thin out with the width of the chart.
 
 ## What we avoid
 
@@ -37,11 +38,17 @@ Ionic should not be mistaken for another product. So these are out, even where t
 
 ## The field
 
-The landing picture is an electric field, and it is the example day being played. The plus charge grows while you work, the minus charges while agents run, and the rings are lines of equal potential. Dragging the timeline under it moves the day, the field and the totals together. It is never just decoration: if there is no data to drive a field, don't draw one.
+The landing picture plays the example day. A plus stands for you and a minus for each project with agent time. The signs are cut out of the cores in paper. Each charge grows from a small base with the square root of time spent, scaled against the larger final total. The dithered lines fan out from the charges. Each ink advances with its lane's accumulated minutes, so returning to a minute restores the same picture. The agent readout uses the merged lane, even when projects overlap. Only draw a field when there is data to drive it.
+
+## Reading the app
+
+The private day and week dashboards divide recorded time into only you, you and agents together, and agents without you. Each slice occupies one place in the bar. Omit empty parts. Each duration rounds down independently to whole minutes. Never show overlap on public profiles or their previews.
+
+Project bars in settings share a scale across both lanes and all projects. Sign-in shows how the example laptop and server lanes merge into one day.
 
 ## Mark
 
-"Ionic" has two i's. The first carries a plus, the second a minus. The square mark is those two letters: a solid stem for you and a dithered one for agents, like two bars of a day. Files: `docs/brand/wordmark.svg`, `docs/brand/mark.svg`, `web/public/favicon.svg`. The letters are ink or paper, the charges always keep their colours. Keep one stem of clear space around it.
+"Ionic" has two i's. The first carries a plus, the second a minus. The square mark is those two letters: a solid stem for you and a dithered one for agents, like two bars of a day. Files: `docs/brand/wordmark.svg`, `docs/brand/mark.svg`, `web/public/favicon.svg`. The letters are ink or paper, the charges always keep their colours. Keep one stem of clear space around it. Use the same plus and minus shapes beside lane names, readouts and totals. Use swatches where the fill needs a key.
 
 ## Tokens
 
@@ -61,19 +68,19 @@ Buttons, links and focus rings are ink. Never set small text in vermilion: it is
 ## Type
 
 - **Special Gothic Expanded** for headings. The landing headline goes up to 116 px.
-- **Special Gothic** for reading and for totals, up to 116 px.
+- **Special Gothic** for reading and for totals, up to 112 px.
 - **Martian Mono**, slightly condensed, for anything you operate or measure: navigation, buttons, times, commands.
 
 Sentence case everywhere, no all-caps labels.
 
 ## Space and shape
 
-4, 8, 12, 16, 24, 32, 48, 64, 96. Corners are square. Content sits in one 1138 px column between two hairline rails. Data goes in lighter panels that touch both rails. No floating cards and no shadows.
+4, 8, 12, 16, 24, 32, 48, 64, 96. Corners are square. Content sits in one 1138 px column between two hairline rails. Data goes in lighter panels that touch both rails. Adjacent panels share a single hairline. The sign-in example and welcome preview sit inside their own column, with a hairline around the example to distinguish sample data from account controls. No shadows.
 
 ## Motion
 
-120 to 180 ms ease-out on hover and press. The field plays the example day in 48 seconds; it can be paused, and it stops when it is off screen or being dragged. With reduced motion it shows the finished day and still answers to dragging.
+120 to 180 ms ease-out on hover and press. The field plays the example day in 48 seconds; playback stops when both the field and timeline are off screen. Dragging or using the range keys pauses playback until Play is pressed. Reduced motion starts at the finished day with manual controls only.
 
 ## Words
 
-Say "your time" and "agent time". Plain sentences, no exclamation marks, no streaks, ranks or guilt. Say what is stored and what is not. Durations read `2h 32m`.
+Say "your time" and "agent time". On public profiles and the welcome preview, use "Own time" because the reader may be someone else. Plain sentences, no exclamation marks, no streaks, ranks or guilt. Say what is stored and what is not. Durations read `2h 32m`.

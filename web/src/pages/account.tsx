@@ -1,3 +1,7 @@
+import { SLICES_PER_HOUR } from "../masks.ts";
+import { exampleDay } from "../sample.ts";
+import { Lanes, Charge } from "../timeline.tsx";
+import { Bars } from "./dashboard.tsx";
 import type { Child } from "hono/jsx";
 import type { Config } from "../config.ts";
 import { duration } from "../days.ts";
@@ -18,35 +22,51 @@ export function login(config: Config, options: { linking: boolean }) {
     config,
     viewer: null,
     children: (
-      <div class="narrow">
+      <div class="welcome">
         <h1>Sign in to Ionic</h1>
-        <p>
-          {options.linking
-            ? "Sign in first, then approve the computer that is waiting."
-            : "An account merges your computers into one day and gives you a page to share. Ionic works on your computer without one."}
-        </p>
-        {config.navauth ? (
-          <a class="button primary" href="/oauth/navauth">
-            Continue with Navauth
-          </a>
-        ) : (
-          <Alert>Sign-in is not set up on this server.</Alert>
-        )}
-        <p class="quiet small">
-          Navauth is the account service Ionic uses. It has no passwords. Ionic keeps the ID Navauth gives you and never sees your email address.
-        </p>
-        {config.devLogin && (
-          <form method="post" action="/auth/dev" class="stack divided">
-            <label for="name">Development sign-in</label>
-            <div class="inline">
-              <input id="name" name="name" value="demo" maxlength={39} required autocomplete="off" />
-              <button class="button" type="submit">
-                Sign in
-              </button>
-            </div>
-            <p class="quiet small">Only on this computer. It is turned off in production.</p>
-          </form>
-        )}
+        <div class="narrow">
+          <p>
+            {options.linking
+              ? "Sign in first, then approve the computer that is waiting."
+              : "An account merges your computers into one day and gives you a page to share. Ionic works on your computer without one."}
+          </p>
+          {config.navauth ? (
+            <a class="button primary" href="/oauth/navauth">
+              Continue with Navauth
+            </a>
+          ) : (
+            <Alert>Sign-in is not set up on this server.</Alert>
+          )}
+          <p class="quiet small">
+            Navauth is the account service Ionic uses. It has no passwords. Ionic keeps the ID Navauth gives you and never sees your email address.
+          </p>
+          {config.devLogin && (
+            <form method="post" action="/auth/dev" class="stack divided">
+              <label for="name">Development sign-in</label>
+              <div class="inline">
+                <input id="name" name="name" value="demo" maxlength={39} required autocomplete="off" />
+                <button class="button" type="submit">
+                  Sign in
+                </button>
+              </div>
+              <p class="quiet small">Only on this computer. It is turned off in production.</p>
+            </form>
+          )}
+        </div>
+        <figure class="merge-example">
+          <figcaption>Example day</figcaption>
+          {(["laptop", "server", undefined] as const).map(device => {
+            const { hours, from, tz } = exampleDay(device);
+            return (
+              <div>
+                <p>{device === "laptop" ? <><Charge lane="you" /> Laptop</> :
+                  device === "server" ? <><Charge lane="agent" /> Server</> : "One day"}</p>
+                <Lanes hours={hours} from={from + 9 * SLICES_PER_HOUR} to={from + 18 * SLICES_PER_HOUR} tz={tz}
+                  size={device ? "small" : "large"} axis={!device} />
+              </div>
+            );
+          })}
+        </figure>
       </div>
     ),
   });
@@ -249,6 +269,7 @@ const When = ({ at }: { at: Date }) => (
 
 export function settings({ config, viewer, handle, isPublic, projects, devices, seals, message, error }: SettingsProps) {
   const host = new URL(config.appUrl).host;
+  const most = Math.max(1, ...projects.flatMap(project => [project.you, project.agent]));
   return page({
     title: "Settings, Ionic",
     config,
@@ -308,7 +329,7 @@ export function settings({ config, viewer, handle, isPublic, projects, devices, 
         <section class="split" aria-labelledby="s-projects">
           <div class="split-head">
             <h2 id="s-projects">Projects</h2>
-            <p>Publishing one shows its name and its total for the last 12 weeks on your public page.</p>
+            <p>Publishing a project shows its name and both totals for the last 12 weeks on your public page.</p>
           </div>
           {projects.length === 0 ? (
             <p class="quiet">Projects appear here after the first sync.</p>
@@ -316,10 +337,11 @@ export function settings({ config, viewer, handle, isPublic, projects, devices, 
             <ul class="list">
               {projects.map((project) => (
                 <li>
-                  <div>
+                  <div class="project-times">
                     <span class="item-name">{projectName(project)}</span>
+                    <Bars you={project.you / most} agent={project.agent / most} />
                     <span class="quiet small">
-                      {project.published ? "Published" : "Private"}, {duration(project.you)} of your time in 12 weeks
+                      {project.published ? "Published" : "Private"}, {duration(project.you)} of your time, {duration(project.agent)} of agent time
                     </span>
                   </div>
                   <form method="post" action="/settings/project">
