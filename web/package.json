@@ -12,9 +12,9 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/funnel-display": "6.0.1",
-    "@fontsource-variable/funnel-sans": "6.0.1",
-    "@fontsource/dm-mono": "6.0.1",
+    "@fontsource-variable/martian-mono": "6.0.3",
+    "@fontsource-variable/special-gothic": "6.0.1",
+    "@fontsource/special-gothic-expanded-one": "6.0.1",
     "hono": "5.0.7"
   },
   "devDependencies": {

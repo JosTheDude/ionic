@@ -1,9 +1,9 @@
 import type { Config } from "../config.ts";
-import { duration } from "../days.ts";
+import { duration, localHour } from "../days.ts";
 import { page, type Viewer } from "../layout.tsx";
-import { totals } from "../merge.ts";
+import { runs, totals } from "../merge.ts";
 import { exampleDay } from "../sample.ts";
-import { DayTimeline, SliceSheet, Swatch } from "../timeline.tsx";
+import { DayTimeline, dayWindow, SliceSheet } from "../timeline.tsx";
 
 export const CopyIcon = () => (
   <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -79,52 +79,69 @@ const StateSwatch = ({ kind }: { kind: string }) => (
   </svg>
 );
 
+/** What the charge field needs: when each lane was on, in minutes from the start of the window. */
+function fieldData(day: ReturnType<typeof exampleDay>) {
+  const { from, to } = dayWindow(day.hours, day.day, day);
+  const lane = (name: "you" | "agent") => runs(day.hours, from, to, name).map((run) => [(run.start - from) / 6, (run.end - from) / 6]);
+  return { start: Math.round(localHour(from, day.tz) * 60), length: (to - from) / 6, you: lane("you"), agent: lane("agent") };
+}
+
 export function landing(config: Config, viewer: Viewer | null) {
   const example = exampleDay();
   const sum = totals(example.hours, example.from, example.to);
   return page({
-    title: "Ionic: time tracking for people who work with AI agents",
+    title: "Ionic: your hours, not your agents’",
     description: "See what you worked on, and what your AI agents did without you. Free and open source.",
     config,
     viewer,
     index: true,
     opening: (
-      <section class="hero">
-        <canvas class="sky-field" data-field aria-hidden="true"></canvas>
-        <div class="wrap">
-          <h1>See what you worked on, and what your agents did without you.</h1>
-          <p class="lead">
-            Ionic is a free command-line time tracker for people who work with AI agents. It runs in the background, counts each of your
-            minutes once, and keeps agent time separate.
-          </p>
-          <Install appUrl={config.appUrl} />
-          <p class="small">Works with Claude Code and Codex for now. No account needed.</p>
-          <button type="button" class="pause" data-field-pause hidden>
-            Pause
-          </button>
-        </div>
-      </section>
+      <>
+        <section class="hero wrap">
+          <h1>Your hours, not your agents’.</h1>
+          <div class="hero-foot">
+            <p class="lead">
+              Ionic is a free command-line time tracker for people who work with AI agents. It runs in the background, counts each of your
+              minutes once, and keeps agent time separate.
+            </p>
+            <div class="stack">
+              <Install appUrl={config.appUrl} />
+              <p class="quiet small">Works with Claude Code and Codex for now. No account needed.</p>
+            </div>
+          </div>
+        </section>
+        <section class="charge" aria-labelledby="example-title">
+          <h2 class="sr" id="example-title">
+            An example day
+          </h2>
+          <canvas class="charge-field" data-field={JSON.stringify(fieldData(example))} aria-hidden="true"></canvas>
+          <div class="wrap readouts">
+            <p>
+              <span class="sign plus-text">+</span> You
+              <strong data-readout="you">{duration(sum.you)}</strong>
+            </p>
+            <p class="time" data-readout="clock" hidden></p>
+            <p>
+              <span class="sign minus-text">−</span> Agents
+              <strong data-readout="agent">{duration(sum.agent)}</strong>
+            </p>
+          </div>
+        </section>
+      </>
     ),
     children: (
       <>
-        <section class="example" aria-labelledby="example-title">
-          <div class="card">
-            <div class="card-head">
-              <h2 id="example-title">An example day</h2>
-              <p class="legend">
-                <span>
-                  <Swatch lane="you" />
-                  Your time <strong>{duration(sum.you)}</strong>
-                </span>
-                <span>
-                  <Swatch lane="agent" />
-                  Agent time <strong>{duration(sum.agent)}</strong>, {duration(sum.alone)} without you
-                </span>
-              </p>
-            </div>
-            <DayTimeline {...example} animate />
+        <div class="card example" data-scrub>
+          <div class="card-head">
+            <p>
+              <strong>An example day.</strong> Drag through it.
+            </p>
+            <button type="button" class="button" data-field-pause hidden>
+              Pause
+            </button>
           </div>
-        </section>
+          <DayTimeline {...example} />
+        </div>
 
         <section class="card slices" aria-labelledby="slices">
           <div class="card-head">

@@ -31,7 +31,7 @@ export const Patterns = () => (
       </pattern>
       {/* Reviewing: three quarters ink, so it reads as nearly solid. */}
       <pattern id="dither-dense" width="4" height="4" patternUnits="userSpaceOnUse">
-        <rect class="dither-ink" width="4" height="4" />
+        <rect class="run you" width="4" height="4" />
         <path class="dither-ground" d="M0 0h2v2H0z" />
       </pattern>
     </defs>

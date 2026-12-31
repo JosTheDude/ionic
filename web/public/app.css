@@ -1,64 +1,67 @@
 /* Tokens come from DESIGN.md. Sizes: 13 14 16 20 28 40 and the fluid display sizes. Space: 4 8 12 16 24 32 48 64 96. Corners are square. */
 
 @font-face {
-  font-family: "Funnel Display";
-  font-weight: 300 800;
+  font-family: "Special Gothic Expanded";
+  font-weight: 400;
   font-display: swap;
   src: url(/assets/display.woff2) format("woff2");
 }
 @font-face {
-  font-family: "Funnel Sans";
-  font-weight: 300 800;
+  font-family: "Special Gothic";
+  font-weight: 400 700;
   font-display: swap;
   src: url(/assets/sans.woff2) format("woff2");
   unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
 }
 @font-face {
-  font-family: "Funnel Sans";
-  font-weight: 300 800;
+  font-family: "Special Gothic";
+  font-weight: 400 700;
   font-display: swap;
   src: url(/assets/sans-ext.woff2) format("woff2");
   unicode-range: U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-15B, U+15E-161, U+164-165, U+16A-17E, U+192, U+218-21B, U+237, U+2C7, U+2DD, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020;
 }
 @font-face {
-  font-family: "DM Mono";
+  font-family: "Martian Mono";
   font-weight: 400;
+  font-stretch: 75% 112.5%;
   font-display: swap;
   src: url(/assets/mono.woff2) format("woff2");
 }
 
+code,
+.mono,
+.clock,
+.button,
+.top,
+.bottom {
+  font-stretch: 87.5%;
+}
 :root {
   color-scheme: light dark;
-  --canvas: #f3f5fc;
-  --surface: #ffffff;
-  --sunken: #e8ecfa;
-  --line: #ccd4f2;
-  --ink: #0b1240;
-  --quiet: #4d5786;
-  --blue: #2036f5;
-  --on-blue: #ffffff;
-  --sky: #2036f5;
-  --sky-mid: #6f83ff;
-  --sky-high: #eef1ff;
-  --display: "Funnel Display", system-ui, sans-serif;
-  --sans: "Funnel Sans", system-ui, sans-serif;
-  --mono: "DM Mono", ui-monospace, monospace;
+  --canvas: #f1f1f0;
+  --surface: #fafaf9;
+  --sunken: #e4e4e2;
+  --line: #cfcfcc;
+  --ink: #141416;
+  --quiet: #5a5a5f;
+  --plus: #ff4a1c;
+  --minus: #2b3bf0;
+  --display: "Special Gothic Expanded", system-ui, sans-serif;
+  --sans: "Special Gothic", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, monospace;
   --name-width: 128px;
-  --total-width: 80px;
+  --total-width: 88px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #080b1f;
-    --surface: #0d1230;
-    --sunken: #151b42;
-    --line: #262e62;
-    --ink: #e6eaff;
-    --quiet: #9aa5da;
-    --blue: #8496ff;
-    --on-blue: #080b1f;
-    --sky: #0e1450;
-    --sky-mid: #3a4ff0;
-    --sky-high: #c9d2ff;
+    --canvas: #0e0e10;
+    --surface: #161619;
+    --sunken: #222226;
+    --line: #35353a;
+    --ink: #f1f1f0;
+    --quiet: #a3a3a9;
+    --plus: #ff5b30;
+    --minus: #6f7dff;
   }
 }
 
@@ -95,12 +98,12 @@ ol {
   list-style: none;
 }
 h1 {
-  font: 500 40px/1.1 var(--display);
+  font: 400 40px/1.05 var(--display);
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
 h2 {
-  font: 500 28px/1.15 var(--display);
+  font: 400 28px/1.1 var(--display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -134,7 +137,7 @@ code,
   font-size: 0.875em;
 }
 :focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 main:focus {
@@ -171,8 +174,8 @@ main:focus {
   left: 8px;
   z-index: 1;
   padding: 8px 12px;
-  background: var(--blue);
-  color: var(--on-blue);
+  background: var(--ink);
+  color: var(--canvas);
   transform: translateY(-64px);
 }
 .skip:focus {
@@ -205,7 +208,7 @@ main {
 }
 .top,
 .bottom {
-  font: 400 13px/1.5 var(--mono);
+  font: 400 12px/1.5 var(--mono);
 }
 .top {
   border-bottom: 1px solid var(--line);
@@ -235,7 +238,7 @@ main {
 .top nav a:hover,
 .link:hover,
 .top nav a[aria-current] {
-  color: var(--blue);
+  color: var(--ink);
 }
 .top nav a[aria-current] {
   box-shadow: 0 1px 0 currentColor;
@@ -247,14 +250,19 @@ main {
   cursor: pointer;
 }
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  display: block;
   padding: 8px 0;
-  color: var(--blue);
-  font: 600 20px/1 var(--display);
-  letter-spacing: -0.03em;
-  text-decoration: none;
+}
+.wordmark {
+  display: block;
+  width: auto;
+  height: 24px;
+}
+.plus {
+  fill: var(--plus);
+}
+.minus {
+  fill: var(--minus);
 }
 .bottom {
   overflow: hidden;
@@ -265,35 +273,19 @@ main {
   flex-wrap: wrap;
   padding-block: 24px;
 }
-.has-opening .bottom {
-  border: 0;
-  background: var(--sky);
-  color: #ffffff;
+/* The name again, as large as the page. */
+.colophon {
+  padding: 64px 24px 24px;
+  color: var(--ink);
 }
-.wordmark {
-  /* The name, cut off by the end of the page. */
-  height: 0.78em;
-  font: 800 min(38vw, 560px)/0.8 var(--display);
-  letter-spacing: -0.06em;
-  text-align: center;
-  user-select: none;
-}
-.has-opening .top {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  border-color: rgb(255 255 255 / 0.28);
-}
-.has-opening .top :is(a, .link) {
-  color: #ffffff;
-}
-.has-opening .top :is(nav a, .link):hover {
-  text-decoration: underline;
+.colophon .wordmark {
+  width: 100%;
+  height: auto;
 }
 
 /* Controls */
 .button,
-input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
+input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]) {
   min-height: 40px;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -306,7 +298,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
   justify-content: center;
   gap: 8px;
   padding: 0 16px;
-  font: 400 13px/1 var(--mono);
+  font: 400 12px/1 var(--mono);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -316,20 +308,20 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
     transform 120ms ease-out;
 }
 .button:hover {
-  border-color: var(--blue);
-  color: var(--blue);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 .button:active {
   transform: translateY(1px);
 }
 .button.primary {
-  border-color: var(--blue);
-  background: var(--blue);
-  color: var(--on-blue);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--canvas);
 }
 .button.primary:hover {
-  background: color-mix(in srgb, var(--blue) 86%, var(--ink));
-  color: var(--on-blue);
+  background: color-mix(in srgb, var(--ink) 86%, var(--ink));
+  color: var(--canvas);
 }
 .button:disabled,
 .button.disabled {
@@ -347,7 +339,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
   width: 40px;
   padding: 0;
 }
-input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
+input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]) {
   width: 100%;
   padding: 0 12px;
   border-color: color-mix(in srgb, var(--quiet) 75%, var(--surface));
@@ -416,7 +408,7 @@ label {
   width: 20px;
   height: 20px;
   margin: 2px 0 0;
-  accent-color: var(--blue);
+  accent-color: var(--ink);
 }
 .check input[role="switch"] {
   position: relative;
@@ -438,11 +430,11 @@ label {
   transition: transform 150ms ease-out;
 }
 .check input[role="switch"]:checked {
-  border-color: var(--blue);
-  background: var(--blue);
+  border-color: var(--ink);
+  background: var(--ink);
 }
 .check input[role="switch"]:checked::after {
-  background: var(--on-blue);
+  background: var(--canvas);
   transform: translateX(16px);
 }
 .segments {
@@ -458,19 +450,19 @@ label {
   min-height: 38px;
   padding: 0 16px;
   color: var(--quiet);
-  font: 400 13px/1 var(--mono);
+  font: 400 12px/1 var(--mono);
   text-decoration: none;
   cursor: pointer;
   transition: color 150ms ease-out;
 }
 .segments a:hover,
 .segments label:hover span {
-  color: var(--blue);
+  color: var(--ink);
 }
 .segments a[aria-current],
 .segments label input:checked + span {
-  background: var(--blue);
-  color: var(--on-blue);
+  background: var(--ink);
+  color: var(--canvas);
 }
 .segments label {
   position: relative;
@@ -482,7 +474,7 @@ label {
   opacity: 0;
 }
 .segments input:focus-visible + span {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -513,7 +505,8 @@ label {
   min-width: 0;
   padding: 8px 0;
   overflow-x: auto;
-  font-size: 14px;
+  font-size: 13px;
+  font-stretch: 75%;
   white-space: nowrap;
   scrollbar-width: none;
 }
@@ -531,7 +524,7 @@ label {
   border: 0;
   background: none;
   color: var(--quiet);
-  font: 400 13px/1 var(--mono);
+  font: 400 12px/1 var(--mono);
   cursor: pointer;
   transition:
     color 150ms ease-out,
@@ -539,7 +532,7 @@ label {
 }
 .copy:hover {
   background: var(--sunken);
-  color: var(--blue);
+  color: var(--ink);
 }
 .copy [data-copy-label] {
   min-width: 48px;
@@ -548,13 +541,13 @@ label {
 
 /* Lanes */
 .run.you {
-  fill: var(--blue);
+  fill: var(--plus);
 }
 .dither-ground {
   fill: var(--surface);
 }
 .dither-ink {
-  fill: var(--blue);
+  fill: var(--minus);
 }
 .lanes {
   display: block;
@@ -583,17 +576,6 @@ label {
 }
 .hit {
   fill: transparent;
-}
-.fill-once {
-  animation: fill 900ms cubic-bezier(0.3, 0, 0.2, 1) both;
-}
-@keyframes fill {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
 }
 
 /* A panel, not a floating card: it touches both rails. */
@@ -659,7 +641,7 @@ label {
 }
 .row-you,
 .row-agent {
-  font: 400 13px/1.5 var(--mono);
+  font: 400 12px/1.5 var(--mono);
   text-align: right;
   white-space: nowrap;
 }
@@ -669,10 +651,10 @@ label {
 .rows .swatch {
   display: none;
 }
-.head {
+.row .head {
   align-self: end;
   color: var(--quiet);
-  font-size: 13px;
+  font-size: 11px;
 }
 .main .head {
   align-self: start;
@@ -687,9 +669,9 @@ label {
   margin-bottom: 4px;
   padding: 4px 8px;
   overflow: hidden;
-  background: var(--blue);
-  color: var(--on-blue);
-  font: 400 13px/1.5 var(--mono);
+  background: var(--ink);
+  color: var(--canvas);
+  font: 400 12px/1.5 var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
@@ -791,9 +773,9 @@ th {
 }
 .figures dd {
   margin-top: 16px;
-  font: 300 clamp(40px, 8.6vw, 104px)/1 var(--display);
+  font: 400 clamp(40px, 9.4vw, 116px)/0.9 var(--sans);
   font-variant-numeric: normal;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.055em;
   white-space: nowrap;
 }
 .aside {
@@ -949,7 +931,7 @@ th {
   padding: 0 0 16px;
 }
 .frame .handle {
-  font: 500 28px/1.1 var(--display);
+  font: 400 28px/1.1 var(--display);
   overflow-wrap: anywhere;
 }
 .frame .figures,
@@ -976,84 +958,103 @@ th {
 
 /* Landing */
 .hero {
-  position: relative;
-  overflow: hidden;
-  background: var(--sky);
-  color: #ffffff;
-}
-.sky-field {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-.hero .wrap {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-  /* The last part is where the day overlaps. */
-  padding-block: 160px 288px;
+  padding-block: 72px 0;
+  border-inline: 1px solid var(--line);
 }
 .hero h1 {
-  max-width: 720px;
-  font-size: clamp(40px, 5.6vw, 72px);
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  font-size: clamp(44px, 9.1vw, 116px);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
 }
-.hero :focus-visible,
-.has-opening :is(.top, .bottom) :focus-visible {
-  outline-color: #ffffff;
+.hero-foot {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  margin: 64px -48px 0;
+  border-top: 1px solid var(--line);
 }
-.hero .segments {
-  border-color: rgb(255 255 255 / 0.5);
-  background: var(--sky);
+.hero-foot > * {
+  padding: 32px 48px 40px;
 }
-.hero .segments label span {
-  color: #ffffff;
+.hero-foot > * + * {
+  border-left: 1px solid var(--line);
 }
-.hero .segments label input:checked + span {
-  background: #ffffff;
-  color: #1a2bc4;
+/* The example day as an electric field, edge to edge. */
+.charge {
+  position: relative;
+  border-block: 1px solid var(--line);
 }
-.hero .segments input:focus-visible + span {
-  outline-color: #ffffff;
+.charge-field {
+  display: block;
+  width: 100%;
+  height: 480px;
+  image-rendering: pixelated;
 }
-.hero .command {
-  border-color: transparent;
-  color: var(--ink);
-}
-.pause {
+.readouts {
   position: absolute;
-  right: 48px;
-  bottom: 240px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid rgb(255 255 255 / 0.5);
-  background: var(--sky);
-  color: #ffffff;
-  font: 400 13px/1 var(--mono);
-  cursor: pointer;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
 }
-.pause:hover {
-  background: #ffffff;
-  color: #1a2bc4;
+.readouts p {
+  padding: 12px 16px 14px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--canvas);
+  font: 400 12px/1.5 var(--mono);
+  white-space: nowrap;
+}
+.readouts strong {
+  display: block;
+  min-width: 4.4em;
+  font: 400 44px/1 var(--sans);
+  letter-spacing: -0.045em;
+}
+.readouts p:last-child {
+  text-align: right;
+}
+.sign {
+  font-weight: 700;
+}
+.plus-text {
+  color: var(--plus);
+}
+.minus-text {
+  color: var(--minus);
+}
+.playhead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 120px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+/* Covers the two lanes, so the day itself is the handle. */
+.scrub {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 120px;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.row-bar:has(.scrub:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
 }
 .lead {
-  max-width: 560px;
   font-size: 20px;
+  line-height: 1.4;
 }
-.hero .install {
-  max-width: 560px;
-  margin-top: 8px;
-}
-.example {
-  position: relative;
-  margin: -208px 0 64px;
-}
-.example .card {
-  border: 1px solid var(--line);
+.column > .example {
+  border-top: 0;
 }
 .sheet {
   display: grid;
@@ -1147,19 +1148,16 @@ th {
   font-size: 14px;
 }
 .counts {
-  font: 400 13px/1.5 var(--mono);
+  font: 400 12px/1.5 var(--mono);
 }
 .state rect {
   stroke: none;
 }
-.state:not(.alone) rect {
+.state:not(.alone, .reviewing) rect {
   fill: none;
 }
 .state.state.working rect {
-  fill: var(--blue);
-}
-.state.state.reviewing rect {
-  fill: url(#dither-dense);
+  fill: var(--plus);
 }
 .state.unclear rect {
   stroke: var(--quiet);
@@ -1251,24 +1249,40 @@ th {
   h2 {
     font-size: 20px;
   }
-  .hero .wrap {
-    gap: 16px;
-    padding-block: 264px 176px;
+  .hero {
+    padding-top: 40px;
+    border-inline: 0;
   }
-  .pause {
-    top: 80px;
-    right: auto;
-    bottom: auto;
-    left: 16px;
+  .hero-foot {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 32px -16px 0;
+  }
+  .hero-foot > * {
+    padding: 24px 16px;
+  }
+  .hero-foot > * + * {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .charge-field {
+    height: 340px;
+  }
+  .readouts {
+    gap: 0;
+    padding-inline: 0;
+  }
+  .readouts p {
+    padding: 8px;
+  }
+  .readouts strong {
+    min-width: 0;
+    font-size: 28px;
+  }
+  .colophon {
+    padding: 32px 16px 16px;
   }
   .lead {
     font-size: 16px;
-  }
-  .example {
-    margin: -112px 0 48px;
-  }
-  .example .card {
-    border-inline: 0;
   }
   .sheet li {
     gap: 8px;

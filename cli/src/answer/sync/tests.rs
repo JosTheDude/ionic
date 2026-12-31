@@ -474,17 +474,6 @@ fn busy_sync_skips_service() {
 }
 
 #[test]
-fn placeholder_explains_how_to_sign_in() {
-    let (_dir, mut db) = store();
-    assert!(
-        login(&mut db, Some(DEFAULT_SERVER.into()), ms(1))
-            .unwrap_err()
-            .to_string()
-            .contains("--server")
-    );
-}
-
-#[test]
 fn paths_never_leave_in_project_labels() {
     let mut e = start(0, "s", "beam");
     if let crate::model::Kind::TurnStart {

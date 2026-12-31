@@ -73,8 +73,8 @@ impl Palette {
         // Between the light and dark tokens in DESIGN.md: a terminal does not
         // say which background it has.
         Self {
-            you: pick(0x5B, 0x74, 0xFF, 63),
-            agent: pick(0x86, 0x92, 0xD0, 104),
+            you: pick(0xFF, 0x5B, 0x30, 202),
+            agent: pick(0x6F, 0x7D, 0xFF, 69),
             quiet: pick(0x80, 0x88, 0x90, 245),
         }
     }

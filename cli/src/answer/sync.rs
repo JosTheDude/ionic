@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// To be set at launch.
+/// Used until `--server` names another one.
 const DEFAULT_SERVER: &str = "https://ionic.barnav.pizza";
 
 const SLICES_PER_HOUR: Slice = 360;
@@ -723,11 +723,6 @@ pub fn login(store: &mut Store, server: Option<String>, now_ms: i64) -> Result<(
         .or(store.get("login_server")?)
         .or(read_login(store)?.map(|l| l.server))
         .unwrap_or_else(|| DEFAULT_SERVER.into());
-    if server.trim_end_matches('/') == DEFAULT_SERVER {
-        bail!(
-            "Open Settings on the Ionic website and run the `ionic login --server <address>` command shown there."
-        )
-    }
     let api = Api::new(&server, None)?;
     store.set("login_server", &api.server)?;
     println!("{WHAT_IS_SENT}");

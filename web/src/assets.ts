@@ -8,10 +8,10 @@ const FILES: Record<string, { path: string; type: string }> = {
   "app.js": { path: root("public/app.js"), type: "text/javascript; charset=utf-8" },
   "field.js": { path: root("public/field.js"), type: "text/javascript; charset=utf-8" },
   "favicon.svg": { path: root("public/favicon.svg"), type: "image/svg+xml" },
-  "display.woff2": { path: root("node_modules/@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2"), type: "font/woff2" },
-  "sans.woff2": { path: root("node_modules/@fontsource-variable/funnel-sans/files/funnel-sans-latin-wght-normal.woff2"), type: "font/woff2" },
-  "sans-ext.woff2": { path: root("node_modules/@fontsource-variable/funnel-sans/files/funnel-sans-latin-ext-wght-normal.woff2"), type: "font/woff2" },
-  "mono.woff2": { path: root("node_modules/@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2"), type: "font/woff2" },
+  "display.woff2": { path: root("node_modules/@fontsource/special-gothic-expanded-one/files/special-gothic-expanded-one-latin-400-normal.woff2"), type: "font/woff2" },
+  "sans.woff2": { path: root("node_modules/@fontsource-variable/special-gothic/files/special-gothic-latin-wght-normal.woff2"), type: "font/woff2" },
+  "sans-ext.woff2": { path: root("node_modules/@fontsource-variable/special-gothic/files/special-gothic-latin-ext-wght-normal.woff2"), type: "font/woff2" },
+  "mono.woff2": { path: root("node_modules/@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2"), type: "font/woff2" },
 };
 
 const loaded = new Map<string, { bytes: Uint8Array<ArrayBuffer>; type: string; version: string }>();
