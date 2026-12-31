@@ -24,15 +24,16 @@ Sign in at `/login` with the development name `demo`. Any other name makes a new
 
 Migrations in `migrations/` run at start, in name order, once each. Never edit one that has shipped; add another.
 
-## Create the GitHub OAuth app
+## Register Ionic with Navauth
 
-1. Open [GitHub's developer settings](https://github.com/settings/developers), then **OAuth Apps** and **New OAuth App**.
-2. Homepage URL: your `APP_URL`.
-3. Authorization callback URL: `<APP_URL>/oauth/github/callback`.
-4. Leave device flow off. Register, then generate a client secret.
-5. Put both values in `.env` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+People sign in through [Navauth](https://auth.barnav.pizza), an OpenID Connect provider. An admin registers Ionic there once:
 
-Ionic asks for no scopes and drops GitHub's token after reading the user's id and name. For development, add `http://localhost:3460/oauth/github/callback` as a second callback and open the site at `localhost`, not `127.0.0.1`.
+1. Open `/admin` on Navauth and add a confidential app.
+2. Redirect URLs: `<APP_URL>/oauth/navauth/callback`, plus `http://localhost:3460/oauth/navauth/callback` for development.
+3. Scopes: `openid` and `profile`.
+4. Put the values in `.env` as `NAVAUTH_CLIENT_ID` and `NAVAUTH_CLIENT_SECRET`. Set `NAVAUTH_ISSUER` if you run your own Navauth.
+
+Ionic checks the signed ID token, keeps its subject, uses the name once to suggest a handle, and stores no Navauth token. In development, open the site at `localhost`, not `127.0.0.1`.
 
 ## Deploy
 

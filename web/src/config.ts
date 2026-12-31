@@ -5,7 +5,7 @@ export interface Config {
   host: string;
   port: number;
   databaseUrl: string;
-  github: { id: string; secret: string } | null;
+  navauth: { issuer: string; id: string; secret: string } | null;
   trustProxy: boolean;
   devLogin: boolean;
   sourceUrl: string;
@@ -34,9 +34,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   if (wantsDevLogin && !LOCAL_HOSTS.has(host) && host !== "::1") throw new Error("DEV_LOGIN needs a loopback HOST.");
   if (!production && !LOCAL_HOSTS.has(url.hostname)) throw new Error("Public APP_URL requires NODE_ENV=production.");
 
-  const id = env.GITHUB_CLIENT_ID?.trim();
-  const secret = env.GITHUB_CLIENT_SECRET?.trim();
-  if (production && (!id || !secret)) throw new Error("GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are required in production.");
+  const id = env.NAVAUTH_CLIENT_ID?.trim();
+  const secret = env.NAVAUTH_CLIENT_SECRET?.trim();
+  if (production && (!id || !secret)) throw new Error("NAVAUTH_CLIENT_ID and NAVAUTH_CLIENT_SECRET are required in production.");
+  const issuer = new URL(env.NAVAUTH_ISSUER?.trim() || "https://auth.barnav.pizza");
+  if (issuer.protocol !== "https:" && (production || !LOCAL_HOSTS.has(issuer.hostname))) throw new Error("NAVAUTH_ISSUER must use https.");
 
   const port = Number(env.PORT ?? 3460);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("PORT is not a valid port.");
@@ -47,7 +49,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     host,
     port,
     databaseUrl: need("DATABASE_URL"),
-    github: id && secret ? { id, secret } : null,
+    navauth: id && secret ? { issuer: issuer.origin, id, secret } : null,
     trustProxy: env.TRUST_PROXY === "1",
     devLogin: wantsDevLogin,
     sourceUrl: new URL(env.SOURCE_URL?.trim() || "https://github.com/JosTheDude/ionic").href.replace(/\/$/, ""),

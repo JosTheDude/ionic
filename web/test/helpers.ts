@@ -1,4 +1,5 @@
 import type { SQL } from "bun";
+import { exportJWK, generateKeyPair, SignJWT, UnsecuredJWT } from "jose";
 import { type AppEnv, createApp } from "../src/app.tsx";
 import { loadConfig } from "../src/config.ts";
 import { connect, migrate } from "../src/db.ts";
@@ -20,8 +21,9 @@ export async function testDatabase(): Promise<SQL> {
   return sql;
 }
 
+export const ISSUER = "https://navauth.test";
 export const ORIGIN = "http://127.0.0.1:3999";
-const BASE = { APP_URL: ORIGIN, DATABASE_URL: "unused", GITHUB_CLIENT_ID: "client", GITHUB_CLIENT_SECRET: "secret" };
+const BASE = { APP_URL: ORIGIN, DATABASE_URL: "unused", NAVAUTH_ISSUER: ISSUER, NAVAUTH_CLIENT_ID: "client", NAVAUTH_CLIENT_SECRET: "secret" };
 
 export function makeApp(sql: SQL, env: Record<string, string> = {}, request?: typeof fetch) {
   const config = loadConfig({ ...BASE, NODE_ENV: "test", DEV_LOGIN: "1", ...env });
@@ -109,3 +111,52 @@ export const syncOf = (device: string, hours: unknown[] = [], extra: object = {}
   seals: [],
   ...extra,
 });
+
+export interface FakeOptions {
+  strangeKey?: boolean;
+  unsigned?: boolean;
+  discovery?: Record<string, string>;
+}
+
+/** Stands in for Navauth: discovery, keys and a token endpoint that signs whatever claims a test wants. */
+export async function fakeNavauth(claims: Record<string, unknown>, options: FakeOptions = {}) {
+  const [real, other] = await Promise.all([generateKeyPair("EdDSA"), generateKeyPair("EdDSA")]);
+  const jwk = { ...(await exportJWK(real.publicKey)), kid: "k1", alg: "EdDSA" };
+  const grants: { body: URLSearchParams; authorization: string | null }[] = [];
+  let nonce = "";
+
+  const idToken = async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const payload = { iss: ISSUER, aud: "client", iat: now, exp: now + 300, nonce, ...claims };
+    if (options.unsigned) return new UnsecuredJWT(payload).encode();
+    return new SignJWT(payload).setProtectedHeader({ alg: "EdDSA", kid: "k1" }).sign((options.strangeKey ? other : real).privateKey);
+  };
+
+  const request = (async (url: string | URL, init?: RequestInit) => {
+    switch (String(url)) {
+      case `${ISSUER}/.well-known/openid-configuration`:
+        return Response.json({
+          issuer: ISSUER,
+          authorization_endpoint: `${ISSUER}/authorize`,
+          token_endpoint: `${ISSUER}/token`,
+          jwks_uri: `${ISSUER}/jwks`,
+          ...options.discovery,
+        });
+      case `${ISSUER}/jwks`:
+        return Response.json({ keys: [jwk] });
+      case `${ISSUER}/token`:
+        grants.push({ body: new URLSearchParams(String(init?.body)), authorization: new Headers(init?.headers).get("Authorization") });
+        return Response.json({ access_token: "secret", id_token: await idToken() });
+      default:
+        throw new Error(`unexpected request to ${String(url)}`);
+    }
+  }) as typeof fetch;
+
+  /** The path Navauth would send the browser back to. */
+  const answer = (away: URL): string => {
+    nonce = away.searchParams.get("nonce")!;
+    return `/oauth/navauth/callback?${new URLSearchParams({ code: "abc", state: away.searchParams.get("state")!, iss: ISSUER })}`;
+  };
+  const visit = async (browser: Browser) => answer(new URL((await browser.get("/oauth/navauth")).headers.get("Location")!));
+  return { request, grants, answer, visit };
+}

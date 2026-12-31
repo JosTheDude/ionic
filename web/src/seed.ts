@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { devId } from "./auth.ts";
+import { devSubject } from "./auth.ts";
 import { loadConfig } from "./config.ts";
 import { addDays, dayStart, nowSlice, today, weekStart } from "./days.ts";
 import { connect, migrate } from "./db.ts";
@@ -18,11 +18,11 @@ const SERVER = { id: "9e2f4b8a-7d13-4c6f-8a27-5b1e9f3c6d02", name: "build-server
 
 const sql = connect(config.databaseUrl, 2);
 await migrate(sql);
-const [old] = await sql<{ id: string }[]>`SELECT id::text FROM accounts WHERE github_id = ${devId("demo")}`;
+const [old] = await sql<{ id: string }[]>`SELECT id::text FROM accounts WHERE subject = ${devSubject("demo")}`;
 if (old) await deleteAccount(sql, old.id);
 const [account] = await sql<{ id: string }[]>`
-  INSERT INTO accounts (github_id, github_login, handle, public, age_confirmed_at)
-  VALUES (${devId("demo")}, 'demo', 'demo', true, now()) RETURNING id::text`;
+  INSERT INTO accounts (subject, handle, public, age_confirmed_at)
+  VALUES (${devSubject("demo")}, 'demo', true, now()) RETURNING id::text`;
 
 const record = new Recorder();
 const next = random(20);

@@ -14,8 +14,9 @@ services:
     environment:
       APP_URL: ${APP_URL:?set APP_URL to the public https address}
       DATABASE_URL: postgres://ionic:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/ionic
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?set GITHUB_CLIENT_ID}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?set GITHUB_CLIENT_SECRET}
+      NAVAUTH_ISSUER: ${NAVAUTH_ISSUER:-}
+      NAVAUTH_CLIENT_ID: ${NAVAUTH_CLIENT_ID:?set NAVAUTH_CLIENT_ID}
+      NAVAUTH_CLIENT_SECRET: ${NAVAUTH_CLIENT_SECRET:?set NAVAUTH_CLIENT_SECRET}
       SOURCE_URL: ${SOURCE_URL:-}
       # The port above is only reachable through the proxy on this machine, so its header can be trusted.
       TRUST_PROXY: "1"

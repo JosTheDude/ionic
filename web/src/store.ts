@@ -8,7 +8,8 @@ import { type MergedHour, mergeHours, projectTotals, type ProjectTotals, totals,
 export interface Account {
   id: string;
   handle: string | null;
-  github_login: string;
+  /** Only until a handle is chosen. */
+  suggested_handle: string | null;
   public: boolean;
   tz: string | null;
   last_sync_at: Date | null;
@@ -224,7 +225,7 @@ export class ProfileCache {
 /** Everything held about an account, as plain JSON. */
 export async function exportAccount(sql: SQL, account: string) {
   const [profile] = await sql`
-    SELECT handle, public, github_id::text, github_login, tz AS timezone, age_confirmed_at, last_sync_at, created_at
+    SELECT handle, public, subject AS navauth_id, tz AS timezone, age_confirmed_at, last_sync_at, created_at
     FROM accounts WHERE id = ${account}`;
   const devices = await sql`SELECT uid::text AS id, name, last_sync_at FROM devices WHERE account_id = ${account} ORDER BY id`;
   const signIns = await sql`SELECT name, created_at FROM device_tokens WHERE account_id = ${account} ORDER BY id`;

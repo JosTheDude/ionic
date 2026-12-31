@@ -4,7 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { api, apiError } from "./api.ts";
 import { asset, installScript, serveAsset } from "./assets.ts";
-import { beginGitHub, devId, finishGitHub } from "./auth.ts";
+import { devSubject, Navauth, packAttempt, readAttempt } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { addDays, dayStart, parseDay, today, weekStart } from "./days.ts";
 import type { Viewer } from "./layout.tsx";
@@ -90,12 +90,13 @@ function exampleProfile() {
 export interface Deps {
   config: Config;
   sql: SQL;
-  /** Replaced in tests, so nothing calls GitHub. */
+  /** Replaced in tests, so nothing calls Navauth. */
   request?: typeof fetch;
   limiter?: RateLimiter;
 }
 
 export function createApp({ config, sql, request = fetch, limiter = new RateLimiter() }: Deps) {
+  const navauth = config.navauth ? new Navauth(config.navauth, config.appUrl, request) : null;
   const live = new Live();
   const profiles = new ProfileCache(sql);
   const app = new Hono<AppEnv>();
@@ -175,7 +176,7 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
     if (token && token.length === 43) {
       const hash = sha256(token);
       const [row] = await sql<Account[]>`
-        SELECT a.id::text, a.handle, a.github_login, a.public, a.tz, a.last_sync_at
+        SELECT a.id::text, a.handle, a.suggested_handle, a.public, a.tz, a.last_sync_at
         FROM sessions s JOIN accounts a ON a.id = s.account_id
         WHERE s.token_hash = ${hash} AND s.expires_at > now()`;
       if (row) c.set("session", { account: row, viewer: { handle: row.handle, csrf: csrfFor(token) }, hash });
@@ -238,10 +239,10 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
     return c.redirect(waiting ? `/link?code=${waiting}` : "/app", 303);
   };
 
-  const signIn = async (c: Context<AppEnv>, githubId: number, login: string) => {
+  const signIn = async (c: Context<AppEnv>, subject: string, name: string | null) => {
     const [row] = await sql<{ id: string; handle: string | null }[]>`
-      INSERT INTO accounts (github_id, github_login) VALUES (${githubId}, ${login})
-      ON CONFLICT (github_id) DO UPDATE SET github_login = excluded.github_login
+      INSERT INTO accounts (subject, suggested_handle) VALUES (${subject}, ${readHandle(name ?? "")})
+      ON CONFLICT (subject) DO UPDATE SET subject = excluded.subject
       RETURNING id::text, handle`;
     const token = newSecret();
     // Never reuse a session across sign-ins.
@@ -253,36 +254,45 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
     return afterSignIn(c, row!.handle);
   };
 
+  const navauthFailed = (c: Context<AppEnv>, error: unknown) => {
+    // Only the reason. The code, the tokens and the person never reach the log.
+    console.error(`[auth] Navauth sign-in failed: ${error instanceof Error ? error.message : "unknown"}`);
+    return problem(c, 502, "Sign-in didn't work", "Navauth didn't answer as expected, so you were not signed in. Try again in a minute.");
+  };
+
   app.get("/login", (c) => {
     if (c.var.session) return afterSignIn(c, c.var.session.account.handle);
     return c.html(account.login(config, { linking: readUserCode(readCookie(c, "link")) !== null }));
   });
 
-  app.get("/oauth/github", (c) => {
-    if (!config.github) return notFound(c);
+  app.get("/oauth/navauth", async (c) => {
+    if (!navauth) return notFound(c);
     if (!limiter.take(`login:${address(c)}`, 30, 600)) return tooMany(c);
-    const { state, verifier, url } = beginGitHub(config);
-    putCookie(c, "oauth", `${state}.${verifier}`, 600);
-    return c.redirect(url, 303);
+    try {
+      const { attempt, url } = await navauth.begin();
+      putCookie(c, "oauth", packAttempt(attempt), 600);
+      return c.redirect(url, 303);
+    } catch (error) {
+      return navauthFailed(c, error);
+    }
   });
 
-  app.get("/oauth/github/callback", async (c) => {
-    if (!config.github) return notFound(c);
+  app.get("/oauth/navauth/callback", async (c) => {
+    if (!navauth) return notFound(c);
     if (!limiter.take(`callback:${address(c)}`, 30, 600)) return tooMany(c);
-    const [state = "", verifier = ""] = (readCookie(c, "oauth") ?? "").split(".");
+    const attempt = readAttempt(readCookie(c, "oauth"), c.req.query("state") ?? "");
     dropCookie(c, "oauth");
-    const given = c.req.query("state") ?? "";
-    const code = c.req.query("code") ?? "";
-    if (!state || !verifier || !sameText(state, given)) {
+    // Navauth always names itself in its answer (RFC 9207), so an answer without it is not one.
+    if (!attempt || c.req.query("iss") !== navauth.settings.issuer) {
       return problem(c, 400, "Sign-in expired", "That sign-in was started somewhere else or took too long. Start again from the sign-in page.");
     }
-    if (!code || code.length > 200) return c.redirect("/login", 303);
+    const code = c.req.query("code") ?? "";
+    if (!code || code.length > 1024) return c.redirect("/login", 303);
     try {
-      const user = await finishGitHub(config, code, verifier, request);
-      return await signIn(c, user.id, user.login);
+      const person = await navauth.finish(code, attempt);
+      return await signIn(c, person.subject, person.name);
     } catch (error) {
-      console.error("[auth] GitHub sign-in failed");
-      return problem(c, 502, "GitHub didn't answer as expected", "You were not signed in. Try again in a minute.");
+      return navauthFailed(c, error);
     }
   });
 
@@ -290,7 +300,7 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
     app.post("/auth/dev", async (c) => {
       const name = readHandle(await field(c, "name"));
       if (!name) return problem(c, 400, "Not a usable name", "Use letters, numbers and dashes.");
-      return signIn(c, devId(name), name);
+      return signIn(c, devSubject(name), name);
     });
   }
 
@@ -307,7 +317,7 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
   const welcomePage = async (c: Context<AppEnv>, session: Session, form?: { handle: string; isPublic: boolean; error: { field: "handle" | "age"; message: string } }) => {
     let handle = form?.handle;
     if (handle === undefined) {
-      handle = readHandle(session.account.github_login) ?? "";
+      handle = readHandle(session.account.suggested_handle ?? "") ?? "";
       const [taken] = await sql`SELECT 1 FROM accounts WHERE handle = ${handle}`;
       if (taken || RESERVED_HANDLES.has(handle)) handle = "";
     }
@@ -340,7 +350,7 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
     if ((await field(c, "age")) !== "1") return again("age", "You need to be 13 or older to have an account.");
     try {
       await sql`
-        UPDATE accounts SET handle = ${handle}, public = ${isPublic}, age_confirmed_at = now()
+        UPDATE accounts SET handle = ${handle}, public = ${isPublic}, age_confirmed_at = now(), suggested_handle = NULL
         WHERE id = ${session.account.id} AND handle IS NULL`;
     } catch (error) {
       if (isTaken(error)) return again("handle", HANDLE_TAKEN);
