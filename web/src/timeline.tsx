@@ -34,6 +34,10 @@ export const Patterns = () => (
         <rect class="run you" width="4" height="4" />
         <path class="dither-ground" d="M0 0h2v2H0z" />
       </pattern>
+      <pattern id="overprint" width="4" height="4" patternUnits="userSpaceOnUse">
+        <rect class="run you" width="4" height="4" />
+        <rect class="dither-ink" width="2" height="2" />
+      </pattern>
     </defs>
   </svg>
 );
@@ -45,12 +49,22 @@ export const Swatch = ({ lane }: { lane: Lane }) => (
   </svg>
 );
 
-/** Whole-hour ticks with the ones that keep a label on wide and narrow screens. */
+// Allow 80px between ticks for the left-aligned first time and centred neighbours.
+// Keep the last label at least half that distance from the right edge.
+export function clockClass(index: number, span: number) {
+  const classes = ["clock", "axis-time"];
+  for (const capacity of [2, 4, 6, 8, 12]) {
+    const step = Math.ceil(span / capacity);
+    if (index % step === 0 && span - index >= span / (2 * capacity)) {
+      classes.push(`fit-${capacity}`);
+    }
+  }
+  return classes.join(" ");
+}
+
 function ticks({ from, to, tz }: Range) {
   const span = (to - from) / SLICES_PER_HOUR;
-  const wide = span <= 14 ? 1 : 2;
-  const narrow = span <= 8 ? 2 : span <= 14 ? 4 : 6;
-  const found: { x: number; label: string; wide: boolean; narrow: boolean }[] = [];
+  const found = [];
   const offset = localHour(from, tz) % 1;
   const first = from + (offset === 0 ? 0 : Math.round((1 - offset) * SLICES_PER_HOUR));
   for (let slice = first; slice < to; slice += SLICES_PER_HOUR) {
@@ -58,8 +72,7 @@ function ticks({ from, to, tz }: Range) {
     found.push({
       x: ((slice - from) / (to - from)) * 100,
       label: `${String(hour).padStart(2, "0")}:00`,
-      wide: hour % wide === 0,
-      narrow: hour % narrow === 0,
+      classes: clockClass(found.length, span),
     });
   }
   return found;
@@ -114,10 +127,10 @@ export function Lanes({ hours, from, to, tz, size, project, names, now, axis, an
       {ticks({ from, to, tz }).map((tick) => (
         <>
           {tick.x > 0 && (
-            <line class={`tick${tick.narrow ? "" : " wide"}${tick.wide ? "" : " faint"}`} x1={pct(tick.x)} x2={pct(tick.x)} y1="0" y2={at.total} />
+            <line class="tick faint" x1={pct(tick.x)} x2={pct(tick.x)} y1="0" y2={at.total} />
           )}
-          {axis && tick.wide && (
-            <text class={tick.narrow ? "clock" : "clock wide"} x={pct(tick.x)} y={at.axis - 4} text-anchor={tick.x === 0 ? "start" : "middle"}>
+          {axis && (
+            <text class={tick.classes} x={pct(tick.x)} y={at.axis - 4} text-anchor={tick.x === 0 ? "start" : "middle"}>
               {tick.label}
             </text>
           )}
@@ -193,8 +206,8 @@ export function DayTimeline({ day, hours, from, to, tz, names, now, animate }: D
     <div class="timeline">
       <div class="row main">
         <div class="lane-names" aria-hidden="true">
-          <span>You</span>
-          <span>Agents</span>
+          <span><Charge lane="you" /> You</span>
+          <span><Charge lane="agent" /> Agents</span>
         </div>
         <div class="row-bar" data-timeline>
           <Lanes hours={hours} {...range} size="large" axis names={shown} now={now} animate={animate} label={summary} />
@@ -287,7 +300,7 @@ export function DayAsText({ hours, from, to, tz, names }: DayProps) {
                 <td class="mono">{clock(run.start, tz)}</td>
                 <td class="mono">{clock(run.end, tz)}</td>
                 <td>{who}</td>
-                <td class="wrap">{project}</td>
+                <td class="project-cell">{project}</td>
                 <td class="num">{duration(run.slices)}</td>
               </tr>
             ))}
@@ -295,5 +308,52 @@ export function DayAsText({ hours, from, to, tz, names }: DayProps) {
         </table>
       </div>
     </details>
+  );
+}
+
+export const Charge = ({ lane }: { lane: Lane }) => (
+  <svg class="charge-sign" width="14" height="14" viewBox="0 0 27.4 27.4" aria-hidden="true">
+    {lane === "you"
+      ? <path class="run you" d="M0 9.2h27.4v9H0zM9.2 0h9v27.4h-9z" />
+      : <path class="dither-ink" d="M0 9.2h27.4v9H0z" />}
+  </svg>
+);
+
+export const TotalHeadings = ({ own = "Your time" }: { own?: string }) => (
+  <div class="row total-headings" aria-hidden="true">
+    <span class="row-you head">{own}</span>
+    <span class="row-agent head">Agent time</span>
+  </div>
+);
+
+/** Private dashboard only. Count each slice once across both lanes. */
+export function Balance({ sum }: { sum: ReturnType<typeof totals> }) {
+  const total = sum.you + sum.alone;
+  if (!total) return null;
+  const both = sum.agent - sum.alone;
+  const parts = [
+    { label: "Only you", value: sum.you - both, start: 0, fill: "var(--plus)" },
+    { label: "You and agents", value: both, start: sum.you - both, fill: "url(#overprint)" },
+    { label: "Agents without you", value: sum.alone, start: sum.you, fill: "url(#dither)" },
+  ].filter(part => part.value > 0);
+  return (
+    <div class="balance">
+      <svg width="100%" height="56" aria-hidden="true">
+        {parts.map(part => (
+          <rect x={pct(100 * part.start / total)} width={pct(100 * part.value / total)} height="56" fill={part.fill} />
+        ))}
+      </svg>
+      <dl>
+        {parts.map(part => (
+          <div>
+            <dt>
+              <svg width="16" height="16" aria-hidden="true"><rect width="16" height="16" fill={part.fill} /></svg>
+              {part.label}
+            </dt>
+            <dd>{duration(part.value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

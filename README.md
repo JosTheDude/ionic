@@ -44,6 +44,10 @@ cd web && bun install && bun run dev
 
 [web/README.md](web/README.md) covers running the server. [docs/mvp.md](docs/mvp.md) is the contract between the parts, and [docs/design-scope.md](docs/design-scope.md) is the longer plan.
 
-AGPLv3.
+## License
+
+[FSL-1.1-ALv2](LICENSE), the Functional Source License that Sentry uses. You can read, run and change Ionic for any purpose except offering a competing product. Each version becomes Apache 2.0 two years after its release.
+
+Version 0.1.0 was released under the AGPLv3 and stays available under it.
 
 Not related to the Ionic Framework.

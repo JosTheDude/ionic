@@ -1,3 +1,7 @@
+import { SLICES_PER_HOUR } from "../masks.ts";
+import { exampleDay } from "../sample.ts";
+import { Lanes, Charge } from "../timeline.tsx";
+import { Bars } from "./dashboard.tsx";
 import type { Child } from "hono/jsx";
 import type { Config } from "../config.ts";
 import { duration } from "../days.ts";
@@ -5,12 +9,6 @@ import { CsrfField, page, type Viewer } from "../layout.tsx";
 import type { ProfileStats, Project } from "../store.ts";
 import { projectName } from "../store.ts";
 import { ProfileBody } from "./profile.tsx";
-
-const GitHubIcon = () => (
-  <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-    <path d="M8 .2a8 8 0 0 0-2.5 15.6c.4.1.5-.2.5-.4v-1.5c-2.2.5-2.7-.9-2.7-.9-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.2 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-3.9 0-.9.3-1.6.8-2.2-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.6 7.6 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.2 0 3.1-1.9 3.7-3.7 3.9.3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z" />
-  </svg>
-);
 
 const Alert = ({ children }: { children: Child }) => (
   <p class="alert" role="alert">
@@ -24,36 +22,51 @@ export function login(config: Config, options: { linking: boolean }) {
     config,
     viewer: null,
     children: (
-      <div class="narrow">
+      <div class="welcome">
         <h1>Sign in to Ionic</h1>
-        <p>
-          {options.linking
-            ? "Sign in first, then approve the computer that is waiting."
-            : "An account merges your computers into one day and gives you a page to share. Ionic works on your computer without one."}
-        </p>
-        {config.github ? (
-          <a class="button primary" href="/oauth/github">
-            <GitHubIcon />
-            Continue with GitHub
-          </a>
-        ) : (
-          <Alert>GitHub sign-in is not set up on this server.</Alert>
-        )}
-        <p class="quiet small">
-          Ionic asks GitHub who you are and nothing else. It keeps your GitHub ID and username. It can't see your repositories.
-        </p>
-        {config.devLogin && (
-          <form method="post" action="/auth/dev" class="stack divided">
-            <label for="name">Development sign-in</label>
-            <div class="inline">
-              <input id="name" name="name" value="demo" maxlength={39} required autocomplete="off" />
-              <button class="button" type="submit">
-                Sign in
-              </button>
-            </div>
-            <p class="quiet small">Only on this computer. It is turned off in production.</p>
-          </form>
-        )}
+        <div class="narrow">
+          <p>
+            {options.linking
+              ? "Sign in first, then approve the computer that is waiting."
+              : "An account merges your computers into one day and gives you a page to share. Ionic works on your computer without one."}
+          </p>
+          {config.navauth ? (
+            <a class="button primary" href="/oauth/navauth">
+              Continue with Navauth
+            </a>
+          ) : (
+            <Alert>Sign-in is not set up on this server.</Alert>
+          )}
+          <p class="quiet small">
+            Navauth is the account service Ionic uses. It has no passwords. Ionic keeps the ID Navauth gives you and never sees your email address.
+          </p>
+          {config.devLogin && (
+            <form method="post" action="/auth/dev" class="stack divided">
+              <label for="name">Development sign-in</label>
+              <div class="inline">
+                <input id="name" name="name" value="demo" maxlength={39} required autocomplete="off" />
+                <button class="button" type="submit">
+                  Sign in
+                </button>
+              </div>
+              <p class="quiet small">Only on this computer. It is turned off in production.</p>
+            </form>
+          )}
+        </div>
+        <figure class="merge-example">
+          <figcaption>Example day</figcaption>
+          {(["laptop", "server", undefined] as const).map(device => {
+            const { hours, from, tz } = exampleDay(device);
+            return (
+              <div>
+                <p>{device === "laptop" ? <><Charge lane="you" /> Laptop</> :
+                  device === "server" ? <><Charge lane="agent" /> Server</> : "One day"}</p>
+                <Lanes hours={hours} from={from + 9 * SLICES_PER_HOUR} to={from + 18 * SLICES_PER_HOUR} tz={tz}
+                  size={device ? "small" : "large"} axis={!device} />
+              </div>
+            );
+          })}
+        </figure>
       </div>
     ),
   });
@@ -256,6 +269,7 @@ const When = ({ at }: { at: Date }) => (
 
 export function settings({ config, viewer, handle, isPublic, projects, devices, seals, message, error }: SettingsProps) {
   const host = new URL(config.appUrl).host;
+  const most = Math.max(1, ...projects.flatMap(project => [project.you, project.agent]));
   return page({
     title: "Settings, Ionic",
     config,
@@ -315,7 +329,7 @@ export function settings({ config, viewer, handle, isPublic, projects, devices, 
         <section class="split" aria-labelledby="s-projects">
           <div class="split-head">
             <h2 id="s-projects">Projects</h2>
-            <p>Publishing one shows its name and its total for the last 12 weeks on your public page.</p>
+            <p>Publishing a project shows its name and both totals for the last 12 weeks on your public page.</p>
           </div>
           {projects.length === 0 ? (
             <p class="quiet">Projects appear here after the first sync.</p>
@@ -323,10 +337,11 @@ export function settings({ config, viewer, handle, isPublic, projects, devices, 
             <ul class="list">
               {projects.map((project) => (
                 <li>
-                  <div>
+                  <div class="project-times">
                     <span class="item-name">{projectName(project)}</span>
+                    <Bars you={project.you / most} agent={project.agent / most} />
                     <span class="quiet small">
-                      {project.published ? "Published" : "Private"}, {duration(project.you)} of your time in 12 weeks
+                      {project.published ? "Published" : "Private"}, {duration(project.you)} of your time, {duration(project.agent)} of agent time
                     </span>
                   </div>
                   <form method="post" action="/settings/project">

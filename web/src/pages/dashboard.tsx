@@ -2,7 +2,7 @@ import type { Config } from "../config.ts";
 import { addDays, dayStart, duration, hourOfDay, localHour, longDay, nowSlice, today, weekdayDay, weekRange, weekStart } from "../days.ts";
 import { page, type Viewer } from "../layout.tsx";
 import { type MergedHour, projectTotals, runs, totals } from "../merge.ts";
-import { DayAsText, DayTimeline, Lanes, RowTotals, Swatch } from "../timeline.tsx";
+import { clockClass, DayAsText, DayTimeline, Lanes, RowTotals, Balance, Charge, TotalHeadings } from "../timeline.tsx";
 import { Command, Install } from "./landing.tsx";
 
 export interface DashboardProps {
@@ -25,25 +25,25 @@ export function viewRange(view: "day" | "week", day: string, tz: string) {
 }
 
 const Figures = ({ sum }: { sum: { you: number; agent: number; alone: number } }) => (
-  <dl class="figures">
-    <div>
-      <dt>
-        <Swatch lane="you" />
-        Your time
-      </dt>
-      <dd>{duration(sum.you)}</dd>
-    </div>
-    <div>
-      <dt>
-        <Swatch lane="agent" />
-        Agent time
-      </dt>
-      <dd>
-        {duration(sum.agent)}
-        {sum.alone > 0 && <span class="aside">{duration(sum.alone)} without you</span>}
-      </dd>
-    </div>
-  </dl>
+  <>
+    <dl class="figures">
+      <div>
+        <dt>
+          <Charge lane="you" />
+          Your time
+        </dt>
+        <dd>{duration(sum.you)}</dd>
+      </div>
+      <div>
+        <dt>
+          <Charge lane="agent" />
+          Agent time
+        </dt>
+        <dd>{duration(sum.agent)}</dd>
+      </div>
+    </dl>
+    <Balance sum={sum} />
+  </>
 );
 
 const LastSync = ({ at }: { at: Date | null }) =>
@@ -142,6 +142,7 @@ function Week({ day, tz, hours, names, lastSync }: DashboardProps) {
       {projects.length > 0 && (
         <div class="card">
           <h2>Projects this week</h2>
+          <TotalHeadings />
           <ul class="rows">
             {projects.map((project) => (
               <li class="row">
@@ -164,15 +165,12 @@ function Week({ day, tz, hours, names, lastSync }: DashboardProps) {
 
 const HourLabels = ({ first, last }: { first: number; last: number }) => {
   const span = last - first;
-  const wide = span <= 14 ? 1 : 2;
-  const narrow = span <= 8 ? 2 : span <= 14 ? 4 : 6;
   return (
     <svg class="lanes" width="100%" height="20" aria-hidden="true">
       {Array.from({ length: span }, (_, i) => first + i)
-        .filter((hour) => hour % wide === 0)
         .map((hour) => (
           <text
-            class={hour % narrow === 0 ? "clock" : "clock wide"}
+            class={clockClass(hour - first, span)}
             x={`${((hour - first) / span) * 100}%`}
             y="14"
             text-anchor={hour === first ? "start" : "middle"}

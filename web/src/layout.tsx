@@ -92,7 +92,7 @@ export function page({ title, description, config, viewer, current, index, openi
         </main>
         <footer class="bottom">
           <div class="wrap">
-            <span>Ionic is free software under the AGPLv3.</span>
+            <span>The source is open to read, under the FSL.</span>
             <a href={config.sourceUrl}>Source code</a>
           </div>
           {opening && (

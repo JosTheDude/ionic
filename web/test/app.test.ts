@@ -5,7 +5,7 @@ import { sha256 } from "../src/security.ts";
 import { applySync, loadHours } from "../src/store.ts";
 import { popcount } from "../src/masks.ts";
 import { totals } from "../src/merge.ts";
-import { api, type App, bits, Browser, key, LAPTOP, makeApp, ORIGIN, SERVER, syncOf, testDatabase } from "./helpers.ts";
+import { api, type App, bits, Browser, fakeNavauth, type FakeOptions, ISSUER, key, LAPTOP, makeApp, ORIGIN, SERVER, syncOf, testDatabase } from "./helpers.ts";
 
 let sql: SQL;
 let app: App;
@@ -28,8 +28,8 @@ describe("configuration", () => {
     NODE_ENV: "production",
     APP_URL: "https://ionic.barnav.pizza",
     DATABASE_URL: "x",
-    GITHUB_CLIENT_ID: "a",
-    GITHUB_CLIENT_SECRET: "b",
+    NAVAUTH_CLIENT_ID: "a",
+    NAVAUTH_CLIENT_SECRET: "b",
   };
   test("development sign-in can't exist in production", async () => {
     expect(() => loadConfig({ ...production, DEV_LOGIN: "1" })).toThrow("DEV_LOGIN");
@@ -39,9 +39,10 @@ describe("configuration", () => {
     expect((await browser.post("/auth/dev", { name: "sneaky" })).status).toBe(404);
     expect(await browser.text("/login")).not.toContain("/auth/dev");
   });
-  test("production needs https and GitHub keys", () => {
+  test("production needs https and Navauth keys", () => {
     expect(() => loadConfig({ ...production, APP_URL: "http://ionic.example" })).toThrow("https");
-    expect(() => loadConfig({ ...production, GITHUB_CLIENT_SECRET: "" })).toThrow("GITHUB");
+    expect(() => loadConfig({ ...production, NAVAUTH_CLIENT_SECRET: "" })).toThrow("NAVAUTH");
+    expect(() => loadConfig({ ...production, NAVAUTH_ISSUER: "http://127.0.0.1:1" })).toThrow("https");
   });
 });
 
@@ -84,53 +85,139 @@ describe("pages", () => {
   });
 });
 
-describe("GitHub sign-in", () => {
-  const github = (user: object, calls: { url: string; body: string }[] = []) =>
-    (async (url: string, init?: RequestInit) => {
-      calls.push({ url: String(url), body: String(init?.body ?? "") });
-      return Response.json(String(url).includes("access_token") ? { access_token: "gho_secret" } : user);
-    }) as unknown as typeof fetch;
+describe("Navauth sign-in", () => {
+  const signedIn = (browser: Browser) => browser.cookies.has("ionic_session");
 
-  test("uses state and PKCE, asks for no scope, keeps no token", async () => {
-    const calls: { url: string; body: string }[] = [];
-    const browser = new Browser(makeApp(sql, {}, github({ id: 42, login: "Octo-Cat" }, calls)));
-    const away = new URL((await browser.get("/oauth/github")).headers.get("Location")!);
-    expect(away.origin).toBe("https://github.com");
+  test("uses state, nonce and PKCE, and keeps no token", async () => {
+    const navauth = await fakeNavauth({ sub: "person-1", name: "Octo-Cat" });
+    const browser = new Browser(makeApp(sql, {}, navauth.request));
+    const away = new URL((await browser.get("/oauth/navauth")).headers.get("Location")!);
+    expect(away.origin + away.pathname).toBe(`${ISSUER}/authorize`);
     expect(away.searchParams.get("code_challenge_method")).toBe("S256");
-    expect(away.searchParams.has("scope")).toBe(false);
+    expect(away.searchParams.get("scope")).toBe("openid profile");
+    expect(away.searchParams.get("redirect_uri")).toBe(`${ORIGIN}/oauth/navauth/callback`);
 
-    const back = await browser.get(`/oauth/github/callback?code=abc&state=${away.searchParams.get("state")}`);
+    const back = await browser.get(navauth.answer(away));
     expect(back.headers.get("Location")).toBe("/welcome");
     const cookie = back.headers.getSetCookie().find((line) => line.startsWith("ionic_session"))!;
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("SameSite=Lax");
 
-    const verifier = new URLSearchParams(calls[0]!.body).get("code_verifier")!;
-    expect(sha256(verifier).toString("base64url")).toBe(away.searchParams.get("code_challenge")!);
+    const [grant] = navauth.grants;
+    expect(sha256(grant!.body.get("code_verifier")!).toString("base64url")).toBe(away.searchParams.get("code_challenge")!);
+    expect(grant!.authorization).toBe(`Basic ${btoa("client:secret")}`);
     expect(await browser.text("/welcome")).toContain('value="octo-cat"');
 
-    const [session] = await sql`SELECT token_hash FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE a.github_id = 42`;
+    const [session] = await sql`SELECT token_hash FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE a.subject = 'person-1'`;
     expect(session.token_hash.equals(sha256(browser.cookies.get("ionic_session")!))).toBe(true);
+
+    await browser.post("/welcome", { handle: "octo-cat", age: "1" });
+    expect((await sql`SELECT suggested_handle FROM accounts WHERE subject = 'person-1'`)[0].suggested_handle).toBeNull();
+    // The same person comes back to the same account.
+    const again = new Browser(makeApp(sql, {}, navauth.request));
+    expect((await again.get(await navauth.visit(again))).headers.get("Location")).toBe("/app");
   });
-  test("refuses a callback this browser did not start", async () => {
-    const calls: { url: string; body: string }[] = [];
-    const browser = new Browser(makeApp(sql, {}, github({ id: 43, login: "x" }, calls)));
-    expect((await browser.get("/oauth/github/callback?code=abc&state=made-up")).status).toBe(400);
-    await browser.get("/oauth/github");
-    expect((await browser.get("/oauth/github/callback?code=abc&state=made-up")).status).toBe(400);
-    expect(calls).toEqual([]);
+
+  test("refuses a callback this browser did not start, or that Navauth did not send", async () => {
+    const navauth = await fakeNavauth({ sub: "person-2" });
+    const browser = new Browser(makeApp(sql, {}, navauth.request));
+    const callback = "/oauth/navauth/callback?code=abc&state=made-up";
+    expect((await browser.get(`${callback}&iss=${ISSUER}`)).status).toBe(400);
+    await browser.get("/oauth/navauth");
+    expect((await browser.get(`${callback}&iss=${ISSUER}`)).status).toBe(400);
+    for (const iss of [null, "https://evil.example"]) {
+      const answer = new URL(await navauth.visit(browser), ORIGIN);
+      if (iss) answer.searchParams.set("iss", iss);
+      else answer.searchParams.delete("iss");
+      expect((await browser.get(answer.pathname + answer.search)).status).toBe(400);
+    }
+    expect(navauth.grants).toEqual([]);
   });
-  test("a strange answer from GitHub signs nobody in", async () => {
-    const browser = new Browser(makeApp(sql, {}, github({ id: -5, login: "x" })));
-    const state = new URL((await browser.get("/oauth/github")).headers.get("Location")!).searchParams.get("state");
-    expect((await browser.get(`/oauth/github/callback?code=abc&state=${state}`)).status).toBe(502);
-    expect(browser.cookies.has("ionic_session")).toBe(false);
+
+  test("an answer works once", async () => {
+    const navauth = await fakeNavauth({ sub: "person-3" });
+    const browser = new Browser(makeApp(sql, {}, navauth.request));
+    const answer = await navauth.visit(browser);
+    expect((await browser.get(answer)).status).toBe(303);
+    expect((await browser.get(answer)).status).toBe(400);
+    expect(navauth.grants).toHaveLength(1);
   });
+
+  test("changing your mind goes back to the sign-in page", async () => {
+    const navauth = await fakeNavauth({ sub: "person-4" });
+    const browser = new Browser(makeApp(sql, {}, navauth.request));
+    const answer = (await navauth.visit(browser)).replace(/code=[^&]+/, "error=access_denied");
+    expect((await browser.get(answer)).headers.get("Location")).toBe("/login");
+    expect(signedIn(browser)).toBe(false);
+  });
+
+  test("a stray callback does not cancel a sign-in under way", async () => {
+    const navauth = await fakeNavauth({ sub: "person-7" });
+    const browser = new Browser(makeApp(sql, {}, navauth.request));
+    const answer = await navauth.visit(browser);
+    expect((await browser.get(`/oauth/navauth/callback?code=x&state=junk&iss=${ISSUER}`)).status).toBe(400);
+    expect((await browser.get(answer)).headers.get("Location")).toBe("/welcome");
+  });
+
+  test("a made-up cookie never reaches Navauth", async () => {
+    const navauth = await fakeNavauth({ sub: "person-8" });
+    const browser = new Browser(makeApp(sql, {}, navauth.request));
+    for (const cookie of ["s.n.v", "s.n.v.x"]) {
+      browser.cookies.set("ionic_oauth", cookie);
+      expect((await browser.get(`/oauth/navauth/callback?code=x&state=s&iss=${ISSUER}`)).status).toBe(400);
+    }
+    expect(navauth.grants).toEqual([]);
+  });
+
+  test("says so when Navauth is busy, refuses, or answers nonsense", async () => {
+    const answers: [number, FakeOptions, string?][] = [
+      [503, { token: () => new Response("slow down", { status: 429 }) }],
+      [502, { token: () => new Response("secrettoken=abc") }],
+      [502, {}, "error=invalid_scope"],
+    ];
+    for (const [status, options, error] of answers) {
+      const navauth = await fakeNavauth({ sub: "person-9" }, options);
+      const browser = new Browser(makeApp(sql, {}, navauth.request));
+      const answer = await navauth.visit(browser);
+      expect((await browser.get(error ? answer.replace(/code=[^&]+/, error) : answer)).status).toBe(status);
+      expect(signedIn(browser)).toBe(false);
+    }
+  });
+
+  const past = Math.floor(Date.now() / 1000) - 7200;
+  const bad: [string, Record<string, unknown>, FakeOptions?][] = [
+    ["another issuer", { iss: "https://evil.example" }],
+    ["another app", { aud: "someone-else" }],
+    ["another app in azp", { azp: "someone-else" }],
+    ["several apps and no azp", { aud: ["client", "someone-else"] }],
+    ["the wrong nonce", { nonce: "made-up" }],
+    ["no nonce", { nonce: undefined }],
+    ["no subject", { sub: undefined }],
+    ["a development subject", { sub: "dev:demo" }],
+    ["an expired token", { iat: past, exp: past + 60 }],
+    ["an old token", { iat: past }],
+    ["a key Navauth does not publish", {}, { strangeKey: true }],
+    ["an unsigned token", {}, { unsigned: true }],
+    ["a token endpoint elsewhere", {}, { discovery: { token_endpoint: "https://evil.example/token" } }],
+    ["discovery for another issuer", {}, { discovery: { issuer: "https://evil.example" } }],
+  ];
+  for (const [name, claims, options] of bad) {
+    test(`signs nobody in for ${name}`, async () => {
+      const navauth = await fakeNavauth({ sub: "person-5", ...claims }, options);
+      const browser = new Browser(makeApp(sql, {}, navauth.request));
+      const start = await browser.get("/oauth/navauth");
+      const end = start.status === 303 ? await browser.get(navauth.answer(new URL(start.headers.get("Location")!))) : start;
+      expect(end.status).toBe(502);
+      expect(signedIn(browser)).toBe(false);
+      expect(await sql`SELECT 1 FROM accounts WHERE subject = 'person-5'`).toHaveLength(0);
+    });
+  }
+
   test("production cookies are Secure and host-only", async () => {
-    const env = { NODE_ENV: "production", APP_URL: "https://ionic.barnav.pizza", DEV_LOGIN: "" };
-    const browser = new Browser(makeApp(sql, env, github({ id: 44, login: "prod" })), {}, "https://ionic.barnav.pizza");
-    const state = new URL((await browser.get("/oauth/github")).headers.get("Location")!).searchParams.get("state");
-    const back = await browser.get(`/oauth/github/callback?code=abc&state=${state}`);
+    const origin = "https://ionic.barnav.pizza";
+    const navauth = await fakeNavauth({ sub: "person-6" });
+    const browser = new Browser(makeApp(sql, { NODE_ENV: "production", APP_URL: origin, DEV_LOGIN: "" }, navauth.request), {}, origin);
+    const back = await browser.get(await navauth.visit(browser));
     const cookie = back.headers.getSetCookie().find((line) => line.startsWith("__Host-ionic_session"))!;
     expect(cookie).toContain("Secure");
     expect(back.headers.get("Strict-Transport-Security")).toBeTruthy();
@@ -165,7 +252,7 @@ describe("sign-up", () => {
     const browser = new Browser(app);
     await browser.post("/auth/dev", { name: "leaver" });
     await browser.post("/welcome/cancel");
-    expect(await sql`SELECT 1 FROM accounts WHERE github_login = 'leaver'`).toHaveLength(0);
+    expect(await sql`SELECT 1 FROM accounts WHERE subject = 'dev:leaver'`).toHaveLength(0);
   });
 });
 

@@ -2,7 +2,7 @@
 name = "ionic"
 version = "0.1.0"
 edition = "2024"
-license = "AGPL-3.0-only"
+license = "FSL-1.1-ALv2"
 description = "See what you worked on, and what your AI agents did without you."
 publish = false
 

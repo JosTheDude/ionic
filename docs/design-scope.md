@@ -2,7 +2,7 @@
 
 The first build is smaller than this. See [mvp.md](mvp.md) for what it includes.
 
-Ionic is a free, open source command-line tool that answers two questions about your day: what did you work on, and what did your AI agents do without you? It tracks passively, keeps the evidence on your computer, and can explain every minute it counts.
+Ionic is a free, source-available command-line tool that answers two questions about your day: what did you work on, and what did your AI agents do without you? It tracks passively, keeps the evidence on your computer, and can explain every minute it counts.
 
 It is based on "AI time tracker full design – Release one". The core idea is unchanged: **your time** is the headline, and agent time sits beside it, never added in. This version keeps most of that scope and changes the parts below.
 
@@ -216,7 +216,9 @@ These are starting guesses. Usage and retention can only be measured for beta te
 
 [The rules](https://hackclub.enterprise.slack.com/archives/C01FXNNF6F2/p1795045121671029?thread_ts=1795045121.671029&cid=C01FXNNF6F2) give $10,000 to the first qualifying tracker used for 1,000 weighted projects.
 
-**Release one does not qualify.** It still lacks submissions, outside review and Git integration, which are release two. Its live totals also need to meet the "real-time" dashboard rule.
+**The license rules Ionic out for now.** The first requirement is AGPLv3, and Ionic uses FSL-1.1-ALv2 to stop competing services. The copyright holder can release it under the AGPL again to enter, as long as outside contributions allow it.
+
+**Release one does not qualify either.** It still lacks submissions, outside review and Git integration, which are release two. Its live totals also need to meet the "real-time" dashboard rule.
 
 **Ionic's case is better answers:** pairing your laptop with remote agents, a reason for every block, and a published accuracy figure.
 

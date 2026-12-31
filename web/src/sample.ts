@@ -45,7 +45,7 @@ const AGENTS: [string, number, number][] = [
   ["beam", 1011, 1036], ["beam", 1049, 1078],
 ];
 
-export function exampleDay() {
+export function exampleDay(device?: "laptop" | "server") {
   const start = dayStart(EXAMPLE_DAY, EXAMPLE_TZ);
   const record = new Recorder();
   for (const [project, from, to] of YOU) record.add("laptop", project, "you", start + from * 6, start + to * 6);
@@ -55,7 +55,7 @@ export function exampleDay() {
     tz: EXAMPLE_TZ,
     from: start,
     to: dayStart(addDays(EXAMPLE_DAY, 1), EXAMPLE_TZ),
-    hours: mergeHours(record.uploads()),
+    hours: mergeHours(record.uploads().filter(row => !device || row.device === device)),
     names: EXAMPLE_NAMES,
   };
 }

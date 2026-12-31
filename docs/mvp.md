@@ -5,7 +5,7 @@ The full scope is in [design-scope.md](design-scope.md). This file is what the M
 ## In
 
 - `cli/`: one Rust binary, `ionic`. Capture, counting, day view, corrections, random checks, weekly recap, export, SSH pairing, login, sync, fingerprints.
-- `web/`: one Bun server with Postgres. Landing page, GitHub sign-in, device linking, live dashboard, public profile, settings, sync API.
+- `web/`: one Bun server with Postgres. Landing page, Navauth sign-in, device linking, live dashboard, public profile, settings, sync API.
 - Claude Code and Codex, read from their session logs. **Ionic never edits another tool's settings.**
 
 ## Out, on purpose
