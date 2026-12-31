@@ -1,0 +1,24 @@
+{
+  "name": "ionic-web",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "seed": "NODE_ENV=development bun src/seed.ts",
+    "test": "bun test",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/funnel-display": "6.0.1",
+    "@fontsource-variable/funnel-sans": "6.0.1",
+    "@fontsource/dm-mono": "6.0.1",
+    "hono": "5.0.7"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "7.1.2"
+  }
+}

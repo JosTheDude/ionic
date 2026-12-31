@@ -1,0 +1,46 @@
+# Values come from .env. Missing ones stop the start instead of falling back to a guess.
+name: ionic
+
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Only this machine. Put a proxy with TLS in front.
+      - "127.0.0.1:${WEB_PORT:-3460}:3460"
+    environment:
+      APP_URL: ${APP_URL:?set APP_URL to the public https address}
+      DATABASE_URL: postgres://ionic:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/ionic
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?set GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?set GITHUB_CLIENT_SECRET}
+      SOURCE_URL: ${SOURCE_URL:-}
+      # The port above is only reachable through the proxy on this machine, so its header can be trusted.
+      TRUST_PROXY: "1"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ionic
+      POSTGRES_DB: ionic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      # Version 18 keeps its data in a versioned folder below this path.
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ionic -d ionic"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 1g
+
+volumes:
+  db:
