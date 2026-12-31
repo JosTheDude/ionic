@@ -91,7 +91,7 @@ export function landing(config: Config, viewer: Viewer | null) {
   const sum = totals(example.hours, example.from, example.to);
   return page({
     title: "Ionic: your hours, not your agents’",
-    description: "See what you worked on, and what your AI agents did without you. Free and open source.",
+    description: "See what you worked on, and what your AI agents did without you. Free, with the source there to read.",
     config,
     viewer,
     index: true,
@@ -234,12 +234,12 @@ export function landing(config: Config, viewer: Viewer | null) {
 
         <section class="split" aria-labelledby="source">
           <div class="split-head">
-            <h2 id="source">Free and open source</h2>
+            <h2 id="source">Free, and there to read</h2>
           </div>
           <div class="split-body">
             <p>
-              The command-line tool and this website are both under the AGPLv3. You can read how every minute is counted, change it, and run
-              your own server.
+              You can read how every minute is counted, change it, and run your own server. The license rules out one thing: offering a
+              competing product made from it. Each version becomes Apache 2.0 after two years.
             </p>
             <p>
               <a href={config.sourceUrl}>Read the source</a>
