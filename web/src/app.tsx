@@ -4,7 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { api, apiError } from "./api.ts";
 import { asset, installScript, serveAsset } from "./assets.ts";
-import { devSubject, Navauth, packAttempt, readAttempt } from "./auth.ts";
+import { Busy, devSubject, Navauth, type Person } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { addDays, dayStart, parseDay, today, weekStart } from "./days.ts";
 import type { Viewer } from "./layout.tsx";
@@ -115,7 +115,7 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
     return addressKey(forwarded || c.env?.ip || "unknown");
   };
 
-  const problem = (c: Context<AppEnv>, status: 400 | 403 | 404 | 413 | 429 | 500 | 502, title: string, text: string) =>
+  const problem = (c: Context<AppEnv>, status: 400 | 403 | 404 | 413 | 429 | 500 | 502 | 503, title: string, text: string) =>
     c.html(account.problem(config, c.var.session?.viewer ?? null, title, text), status);
   const notFound = (c: Context<AppEnv>) => problem(c, 404, "Page not found", "There is nothing at this address.");
   const tooMany = (c: Context<AppEnv>) => {
@@ -257,6 +257,7 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
   const navauthFailed = (c: Context<AppEnv>, error: unknown) => {
     // Only the reason. The code, the tokens and the person never reach the log.
     console.error(`[auth] Navauth sign-in failed: ${error instanceof Error ? error.message : "unknown"}`);
+    if (error instanceof Busy) return problem(c, 503, "Sign-in is busy", "A lot of people are signing in. Wait a minute, then try again.");
     return problem(c, 502, "Sign-in didn't work", "Navauth didn't answer as expected, so you were not signed in. Try again in a minute.");
   };
 
@@ -270,7 +271,7 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
     if (!limiter.take(`login:${address(c)}`, 30, 600)) return tooMany(c);
     try {
       const { attempt, url } = await navauth.begin();
-      putCookie(c, "oauth", packAttempt(attempt), 600);
+      putCookie(c, "oauth", navauth.pack(attempt), 600);
       return c.redirect(url, 303);
     } catch (error) {
       return navauthFailed(c, error);
@@ -280,20 +281,26 @@ export function createApp({ config, sql, request = fetch, limiter = new RateLimi
   app.get("/oauth/navauth/callback", async (c) => {
     if (!navauth) return notFound(c);
     if (!limiter.take(`callback:${address(c)}`, 30, 600)) return tooMany(c);
-    const attempt = readAttempt(readCookie(c, "oauth"), c.req.query("state") ?? "");
-    dropCookie(c, "oauth");
+    const attempt = navauth.unpack(readCookie(c, "oauth"), c.req.query("state") ?? "");
     // Navauth always names itself in its answer (RFC 9207), so an answer without it is not one.
     if (!attempt || c.req.query("iss") !== navauth.settings.issuer) {
       return problem(c, 400, "Sign-in expired", "That sign-in was started somewhere else or took too long. Start again from the sign-in page.");
     }
+    // Only now: a stray link to this address must not cancel a sign-in that is under way.
+    dropCookie(c, "oauth");
+    const refusal = c.req.query("error");
+    if (refusal === "access_denied") return c.redirect("/login", 303);
     const code = c.req.query("code") ?? "";
-    if (!code || code.length > 1024) return c.redirect("/login", 303);
+    if (refusal || !code || code.length > 1024) {
+      return navauthFailed(c, new Error(`refused with ${/^[a-z_]{1,40}$/.test(refusal ?? "") ? refusal : "no usable code"}`));
+    }
+    let person: Person;
     try {
-      const person = await navauth.finish(code, attempt);
-      return await signIn(c, person.subject, person.name);
+      person = await navauth.finish(code, attempt);
     } catch (error) {
       return navauthFailed(c, error);
     }
+    return signIn(c, person.subject, person.name);
   });
 
   if (config.devLogin && !config.production) {

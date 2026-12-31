@@ -151,6 +151,39 @@ describe("Navauth sign-in", () => {
     expect(signedIn(browser)).toBe(false);
   });
 
+  test("a stray callback does not cancel a sign-in under way", async () => {
+    const navauth = await fakeNavauth({ sub: "person-7" });
+    const browser = new Browser(makeApp(sql, {}, navauth.request));
+    const answer = await navauth.visit(browser);
+    expect((await browser.get(`/oauth/navauth/callback?code=x&state=junk&iss=${ISSUER}`)).status).toBe(400);
+    expect((await browser.get(answer)).headers.get("Location")).toBe("/welcome");
+  });
+
+  test("a made-up cookie never reaches Navauth", async () => {
+    const navauth = await fakeNavauth({ sub: "person-8" });
+    const browser = new Browser(makeApp(sql, {}, navauth.request));
+    for (const cookie of ["s.n.v", "s.n.v.x"]) {
+      browser.cookies.set("ionic_oauth", cookie);
+      expect((await browser.get(`/oauth/navauth/callback?code=x&state=s&iss=${ISSUER}`)).status).toBe(400);
+    }
+    expect(navauth.grants).toEqual([]);
+  });
+
+  test("says so when Navauth is busy, refuses, or answers nonsense", async () => {
+    const answers: [number, FakeOptions, string?][] = [
+      [503, { token: () => new Response("slow down", { status: 429 }) }],
+      [502, { token: () => new Response("secrettoken=abc") }],
+      [502, {}, "error=invalid_scope"],
+    ];
+    for (const [status, options, error] of answers) {
+      const navauth = await fakeNavauth({ sub: "person-9" }, options);
+      const browser = new Browser(makeApp(sql, {}, navauth.request));
+      const answer = await navauth.visit(browser);
+      expect((await browser.get(error ? answer.replace(/code=[^&]+/, error) : answer)).status).toBe(status);
+      expect(signedIn(browser)).toBe(false);
+    }
+  });
+
   const past = Math.floor(Date.now() / 1000) - 7200;
   const bad: [string, Record<string, unknown>, FakeOptions?][] = [
     ["another issuer", { iss: "https://evil.example" }],

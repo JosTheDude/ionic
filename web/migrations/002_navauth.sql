@@ -6,6 +6,8 @@ ALTER TABLE accounts ADD COLUMN suggested_handle text;
 -- until its subject is set by hand, because a matching name proves nothing.
 UPDATE accounts SET subject = CASE WHEN github_id < 0 THEN 'dev:' || github_login ELSE 'github:' || github_id END;
 
+DELETE FROM sessions USING accounts WHERE accounts.id = sessions.account_id AND accounts.github_id > 0;
+
 ALTER TABLE accounts ALTER COLUMN subject SET NOT NULL;
 ALTER TABLE accounts ADD CONSTRAINT accounts_subject_key UNIQUE (subject);
 ALTER TABLE accounts DROP COLUMN github_id, DROP COLUMN github_login;

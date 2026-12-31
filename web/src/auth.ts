@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { createRemoteJWKSet, customFetch, jwtVerify } from "jose";
 import type { Config } from "./config.ts";
 import { newSecret, sameText } from "./security.ts";
@@ -27,12 +27,14 @@ export interface Attempt {
   verifier: string;
 }
 
-export const packAttempt = ({ state, nonce, verifier }: Attempt): string => [state, nonce, verifier].join(".");
+/** Navauth is up but turned us away for now. */
+export class Busy extends Error {}
 
-export function readAttempt(cookie: string | undefined, givenState: string): Attempt | null {
-  const [state, nonce, verifier, extra] = (cookie ?? "").split(".");
-  if (!state || !nonce || !verifier || extra !== undefined || !sameText(state, givenState)) return null;
-  return { state, nonce, verifier };
+/** The parser's own message can quote the body, which may hold a token, so it is replaced. */
+async function readJson(answer: Response): Promise<Record<string, unknown>> {
+  const value: unknown = await answer.json().catch(() => null);
+  if (typeof value !== "object" || value === null) throw new Error("the answer was not JSON");
+  return value as Record<string, unknown>;
 }
 
 interface Provider {
@@ -52,6 +54,23 @@ export class Navauth {
 
   get callback(): string {
     return `${this.appUrl}/oauth/navauth/callback`;
+  }
+
+  /** Signed, so a made-up cookie can't use up the requests Navauth allows this server. */
+  pack({ state, nonce, verifier }: Attempt): string {
+    const value = [state, nonce, verifier].join(".");
+    return `${value}.${this.#seal(value)}`;
+  }
+
+  unpack(cookie: string | undefined, givenState: string): Attempt | null {
+    const [state, nonce, verifier, seal, extra] = (cookie ?? "").split(".");
+    if (!state || !nonce || !verifier || !seal || extra !== undefined) return null;
+    if (!sameText(seal, this.#seal([state, nonce, verifier].join("."))) || !sameText(state, givenState)) return null;
+    return { state, nonce, verifier };
+  }
+
+  #seal(value: string): string {
+    return createHmac("sha256", this.settings.secret).update(`ionic sign-in attempt:${value}`).digest("base64url");
   }
 
   async begin(): Promise<{ attempt: Attempt; url: string }> {
@@ -92,8 +111,9 @@ export class Navauth {
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    if (answer.status === 429) throw new Busy("the token endpoint answered 429");
     if (!answer.ok) throw new Error(`the token endpoint answered ${answer.status}`);
-    const grant = (await answer.json()) as { id_token?: unknown };
+    const grant = await readJson(answer);
     if (typeof grant.id_token !== "string") throw new Error("no ID token came back");
 
     const { payload } = await jwtVerify(grant.id_token, keys, {
@@ -134,7 +154,7 @@ export class Navauth {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!answer.ok) throw new Error(`discovery answered ${answer.status}`);
-    const found = (await answer.json()) as Record<string, unknown>;
+    const found = await readJson(answer);
     if (found.issuer !== issuer) throw new Error("discovery names another issuer");
     // Navauth serves everything from one origin, so the client secret never goes anywhere else.
     const endpoint = (name: string): string => {

@@ -115,6 +115,8 @@ export const syncOf = (device: string, hours: unknown[] = [], extra: object = {}
 export interface FakeOptions {
   strangeKey?: boolean;
   unsigned?: boolean;
+  /** What the token endpoint answers instead of a token. */
+  token?: () => Response;
   discovery?: Record<string, string>;
 }
 
@@ -146,6 +148,7 @@ export async function fakeNavauth(claims: Record<string, unknown>, options: Fake
         return Response.json({ keys: [jwk] });
       case `${ISSUER}/token`:
         grants.push({ body: new URLSearchParams(String(init?.body)), authorization: new Headers(init?.headers).get("Authorization") });
+        if (options.token) return options.token();
         return Response.json({ access_token: "secret", id_token: await idToken() });
       default:
         throw new Error(`unexpected request to ${String(url)}`);
