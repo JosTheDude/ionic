@@ -79,7 +79,15 @@ Sentence case everywhere, no all-caps labels.
 
 ## Motion
 
-120 to 180 ms ease-out on hover and press. The field plays the example day in 48 seconds; playback stops when both the field and timeline are off screen. Dragging or using the range keys pauses playback until Play is pressed. Reduced motion starts at the finished day with manual controls only.
+Things move because someone did something. 120 to 180 ms ease-out on hover and press, up to 260 ms where a sign turns.
+
+- **The signs are the characters.** The wordmark's plus and minus turn on hover. Switches are a minus when off and a plus when on. Copying throws off a few pluses, and so does switching something on. Switching it off drops minuses.
+- **Dither rises under a button**, plus ink for the main action and minus ink for the rest.
+- **The field stays calm.** Nothing orbits or streams. The lines move only because the charges grow, the day plays once in a minute, and then it rests on the finished day. Dragging or using the range keys pauses it. It stops when both the field and timeline are off screen.
+- **The pointer is one more plus.** It bends the lines around itself, more while pressed. Touch leaves the field alone so the page can scroll.
+- **A total counts up only when it really grew**, after a sync. Never on page load.
+
+Reduced motion turns all of this off and shows the finished day with manual controls.
 
 ## Words
 

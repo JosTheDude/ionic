@@ -1,14 +1,16 @@
 // The landing page's example day, played as an electric field. You are a plus
 // charge, agents are minus charges, and each grows while it works. The curves are
-// electric field lines, dithered in two inks. Dragging the slider moves the day.
+// electric field lines, dithered in two inks. The day plays once and then rests.
+// Dragging the slider moves the day, and a mouse adds one more plus to the field.
 
 const canvas = document.querySelector("[data-field]");
 const context = canvas?.getContext("2d");
 
 // 8 by 8 ordered dither, as thresholds from 0 to 1.
 const BAYER = Float32Array.from([0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21], (n) => (n + 0.5) / 64);
-const DAY_MS = 48_000;
+const DAY_MS = 60_000;
 const FRAME_MS = 50;
+const HAND_FRAME_MS = 30;
 
 if (context) {
   const day = JSON.parse(canvas.dataset.field);
@@ -34,6 +36,8 @@ if (context) {
   let paused = false;
   let timer;
   let last = 0;
+  // The pointer as a small plus charge. `pull` eases between 0 and 1.
+  const hand = { x: 0, y: 0, toX: 0, toY: 0, pull: 0, to: 0 };
   let cell;
   let image;
   let pixels;
@@ -72,8 +76,10 @@ if (context) {
     const youX = width / 2 - spread;
     const youY = center + unit * 0.04;
     const youQ = unit * (0.075 + 0.12 * level(day.you));
-    const phaseYou = spent(day.you) * 0.24;
-    const phaseAgent = spent(day.agent) * 0.24;
+    // The lines only move because the charges grow. Nothing orbits or streams.
+    const handQ = unit * 0.055 * hand.pull;
+    const handX = hand.x * width;
+    const handY = hand.y * height;
     const agents = day.projects.map((runs, index) => {
       const offset = index - (day.projects.length - 1) / 2;
       return {
@@ -88,12 +94,18 @@ if (context) {
     for (let y = 0, i = 0; y < height; y++) {
       const row = (y & 7) * 8;
       const youDy = (y - youY) ** 2;
+      const handDy = (y - handY) ** 2;
       for (const agent of agents) agent.dy = (y - agent.y) ** 2;
       for (let x = 0; x < width; x++, i++) {
-        const mine = youQ / Math.sqrt((x - youX) ** 2 + youDy + 1);
+        let mine = youQ / Math.sqrt((x - youX) ** 2 + youDy + 1);
         // Sum the signed flux through a disc about the horizontal axis
         // of each source. The contours fan out from one ink into the other.
         let flux = (x - youX) * mine;
+        if (handQ) {
+          const contribution = handQ / Math.sqrt((x - handX) ** 2 + handDy + 1);
+          mine += contribution;
+          flux += (x - handX) * contribution;
+        }
         let theirs = 0;
         for (const agent of agents) {
           const contribution = agent.q / Math.sqrt((x - agent.x) ** 2 + agent.dy + 1);
@@ -102,7 +114,7 @@ if (context) {
         }
         const strength = Math.abs(mine - theirs);
         const isMine = mine > theirs;
-        const wave = 0.5 + 0.5 * Math.cos(flux * 225 / unit + (isMine ? phaseYou : phaseAgent));
+        const wave = 0.5 + 0.5 * Math.cos(flux * 225 / unit);
         const ink = strength > 0.92 ? 1 : wave * wave * Math.min(0.96, strength * 2.6 + 0.13) * Math.min(1, strength / reach);
         pixels[i] = ink > BAYER[row + (x & 7)] ? (isMine ? plus : minus) : paper;
       }
@@ -139,7 +151,9 @@ if (context) {
     head.style.transform = `translateX(${(minute / day.length) * area.clientWidth}px)`;
   }
 
-  const playing = () => visible && !paused && !still.matches && !document.hidden;
+  const ended = () => minute >= day.length;
+  const playing = () => visible && !paused && !ended() && !still.matches && !document.hidden;
+  const settled = () => hand.pull === hand.to && (!hand.pull || (hand.x === hand.toX && hand.y === hand.toY));
 
   function step() {
     draw();
@@ -147,22 +161,57 @@ if (context) {
   }
 
   function run(now) {
-    if (!playing()) return void (timer = undefined);
+    if (!playing() && settled()) return void (timer = undefined);
     timer = requestAnimationFrame(run);
-    if (now - last < FRAME_MS) return;
-    // After a pause the day carries on from where it was.
-    minute = (minute + (Math.min(now - last, FRAME_MS * 2) / DAY_MS) * day.length) % day.length;
+    // Following a hand needs more frames than watching a day go by.
+    if (now - last < (settled() ? FRAME_MS : HAND_FRAME_MS)) return;
+    const passed = Math.min(now - last, FRAME_MS * 2);
     last = now;
+    // After a pause the day carries on from where it was.
+    if (playing()) minute = Math.min(day.length, minute + (passed / DAY_MS) * day.length);
+    if (ended()) name();
+    follow(1 - Math.exp(-passed / 90));
     step();
   }
+  function follow(share) {
+    const ease = (from, to, close) => (Math.abs(to - from) < close ? to : from + (to - from) * share);
+    hand.pull = ease(hand.pull, hand.to, 0.02);
+    hand.x = ease(hand.x, hand.toX, 0.001);
+    hand.y = ease(hand.y, hand.toY, 0.001);
+  }
   const play = () => {
-    if (!timer && playing()) timer = requestAnimationFrame(run);
+    if (!timer && (playing() || !settled())) timer = requestAnimationFrame(run);
   };
+  const name = () => (button.textContent = ended() ? "Play again" : paused ? "Play" : "Pause");
   const setPaused = (value) => {
     paused = value;
-    button.textContent = paused ? "Play" : "Pause";
+    name();
     play();
   };
+
+  // Touch scrolls the page, so only a pointer that can hover joins in.
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch" || still.matches) return;
+    const box = canvas.getBoundingClientRect();
+    hand.toX = (event.clientX - box.left) / box.width;
+    hand.toY = (event.clientY - box.top) / box.height;
+    if (!hand.pull) [hand.x, hand.y] = [hand.toX, hand.toY];
+    if (event.buttons === 0) hand.to = 1;
+    play();
+  });
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch" || still.matches) return;
+    hand.to = 2.2;
+    play();
+  });
+  canvas.addEventListener("pointerup", () => {
+    if (hand.to) hand.to = 1;
+    play();
+  });
+  canvas.addEventListener("pointerleave", () => {
+    hand.to = 0;
+    play();
+  });
 
   slider.addEventListener("pointerdown", () => setPaused(true));
   slider.addEventListener("input", () => {
@@ -170,12 +219,18 @@ if (context) {
     minute = Number(slider.value);
     step();
   });
-  button.addEventListener("click", () => setPaused(!paused));
+  button.addEventListener("click", () => {
+    if (!ended()) return setPaused(!paused);
+    minute = 0;
+    setPaused(false);
+  });
   const showButton = () => (button.hidden = still.matches);
   still.addEventListener("change", () => {
     showButton();
     if (still.matches) {
+      hand.pull = hand.to = 0;
       minute = day.length;
+      name();
       step();
     }
     play();
@@ -194,6 +249,7 @@ if (context) {
   });
   observer.observe(canvas);
   observer.observe(area);
+  name();
   showButton();
   measure();
   step();
